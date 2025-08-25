@@ -7,7 +7,7 @@ struct ContentView: View {
     @StateObject private var settings = SettingsManager.shared
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 BackgroundView(isMenu: true)
                 
