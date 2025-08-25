@@ -11,9 +11,7 @@ class GameScene: SKScene {
         
         enum NodeScale {
             static let player: CGFloat = 0.5
-            static let horseshoe: CGFloat = 0.45
             static let obstacle: CGFloat = 0.6
-            static let pillar: CGFloat = 0.2
         }
         
         enum ZPosition {
@@ -25,16 +23,14 @@ class GameScene: SKScene {
             // Object types z-offset within their row
             enum GameObjectType {
                 case player
-                case horseshoe
                 case obstacle
-                case pillar
+                case decorative
                 
                 var zOffset: CGFloat {
                     switch self {
                     case .player: return 5
-                    case .horseshoe: return 3
                     case .obstacle: return 4
-                    case .pillar: return 2
+                    case .decorative: return 1
                     }
                 }
             }
@@ -63,9 +59,8 @@ class GameScene: SKScene {
     private var backgroundNode: SKSpriteNode?
     private var boardNode: SKNode!
     private var playerNode: SKSpriteNode!
-    private var horseshoeNodes: [SKSpriteNode] = []
     private var obstacleNodes: [SKSpriteNode] = []
-    private var pillarNodes: [SKSpriteNode] = []
+    private var decorativeElementNodes: [SKSpriteNode] = []
     
     private var cellSize: CGFloat {
         let maxWidth = availableGameArea.width * Constants.boardScale
@@ -120,9 +115,8 @@ class GameScene: SKScene {
     
     func resetScene() {
         boardNode.removeAllChildren()
-        horseshoeNodes.removeAll()
         obstacleNodes.removeAll()
-        pillarNodes.removeAll()
+        decorativeElementNodes.removeAll()
         playerNode = nil
         
         setupScene()
@@ -144,64 +138,49 @@ class GameScene: SKScene {
             break
         }
         
+        // Start walking animation
+        startWalkingAnimation()
+        
         let moveAction = SKAction.move(to: newPosition, duration: Constants.moveAnimationDuration)
         let updateZAction = SKAction.run { [weak self] in
             guard let self = self else { return }
             self.updateObjectZPosition(self.playerNode, type: .player, row: self.viewModel.playerPosition.y)
         }
+        let stopAnimationAction = SKAction.run { [weak self] in
+            self?.stopWalkingAnimation()
+        }
         
-        playerNode.run(SKAction.sequence([moveAction, updateZAction]))
+        playerNode.run(SKAction.sequence([moveAction, updateZAction, stopAnimationAction]))
     }
     
-    func performThrow() {
-        guard !horseshoeNodes.isEmpty else { return }
+    // MARK: - Animation Methods
+    
+    private func startWalkingAnimation() {
+        // Stop any existing animation
+        playerNode.removeAction(forKey: "walkAnimation")
         
-        let scaleUp = SKAction.scale(to: 1.15, duration: 0.1)
-        let scaleDown = SKAction.scale(to: 1.0, duration: 0.1)
-        let throwAnimation = SKAction.sequence([scaleUp, scaleDown])
-        playerNode.run(throwAnimation)
+        // Create textures for animation
+        let texture1 = SKTexture(imageNamed: ImageNames.hero1.rawValue)
+        let texture2 = SKTexture(imageNamed: ImageNames.hero2.rawValue)
         
-        let initialPositions = viewModel.horseshoePositions
-        let throwResult = viewModel.performThrow()
-        var movingHorseshoes = 0
-        var completedAnimations = 0
+        // Create animation action
+        let animateAction = SKAction.animate(with: [texture1, texture2], timePerFrame: 0.1)
+        let repeatAction = SKAction.repeatForever(animateAction)
         
-        for (index, _) in horseshoeNodes.enumerated() {
-            let initial = initialPositions[index]
-            let final = throwResult.newPositions[index]
-            if initial != final {
-                movingHorseshoes += 1
-            }
-        }
-        
-        if movingHorseshoes == 0 {
-            handleThrowResult(throwResult)
-            return
-        }
-        
-        for (index, hshoeNode) in horseshoeNodes.enumerated() {
-            let initial = initialPositions[index]
-            let final = throwResult.newPositions[index]
-            
-            guard initial != final else { continue }
-            
-            let path = calculatePath(from: initial, to: final)
-            
-            animateHorseshoe(hshoeNode, along: path) { [weak self] in
-                guard let self = self else { return }
-                
-                if throwResult.placedHorseshoes.contains(index) {
-                    self.highlightHorseshoe(hshoeNode)
-                }
-                
-                completedAnimations += 1
-                
-                if completedAnimations == movingHorseshoes {
-                    self.handleThrowResult(throwResult)
-                }
-            }
-        }
+        // Start animation
+        playerNode.run(repeatAction, withKey: "walkAnimation")
     }
+    
+    private func stopWalkingAnimation() {
+        // Stop walking animation
+        playerNode.removeAction(forKey: "walkAnimation")
+        
+        // Reset to default texture
+        let defaultTexture = SKTexture(imageNamed: ImageNames.hero1.rawValue)
+        playerNode.texture = defaultTexture
+    }
+    
+
     
     // MARK: - Private Methods - Setup
     
@@ -214,9 +193,9 @@ class GameScene: SKScene {
     private func setupBackground() {
         backgroundNode?.removeFromParent()
         
-        let bgTexture = SKTexture(imageNamed: ImageNames.bg2.rawValue)
-        let bgNode = SKSpriteNode(texture: bgTexture)
-        bgNode.size = size
+        // Create solid color background based on field type
+        let bgColor = UIColor(viewModel.fieldType.color)
+        let bgNode = SKSpriteNode(color: bgColor, size: size)
         bgNode.position = .zero
         bgNode.zPosition = Constants.ZPosition.background
         addChild(bgNode)
@@ -238,23 +217,35 @@ class GameScene: SKScene {
     }
     
     private func setupBoard() {
-        let cubeTexture = SKTexture(imageNamed: ImageNames.gameCube.rawValue)
+        // Create semi-transparent grid overlay
+        let gridNode = SKNode()
         
-        for y in (0..<viewModel.gridHeight).reversed() {
+        for y in 0..<viewModel.gridHeight {
             for x in 0..<viewModel.gridWidth {
                 let position = positionFor(gridX: x, gridY: y)
                 
                 let isEmptyTile = viewModel.emptyTilePositions.contains { $0.x == x && $0.y == y }
                 
                 if !isEmptyTile {
-                    let cubeNode = SKSpriteNode(texture: cubeTexture,
-                                                size: CGSize(width: cellSize, height: cellSize))
-                    cubeNode.position = position
-                    cubeNode.zPosition = Constants.ZPosition.boardBase
-                    boardNode.addChild(cubeNode)
+                    // Create semi-transparent grid cell
+                    let gridCell = SKShapeNode(rect: CGRect(
+                        x: -cellSize/2, 
+                        y: -cellSize/2, 
+                        width: cellSize, 
+                        height: cellSize
+                    ))
+                    gridCell.strokeColor = .white
+                    gridCell.fillColor = .clear
+                    gridCell.alpha = 0.3
+                    gridCell.lineWidth = 1.0
+                    gridCell.position = position
+                    gridCell.zPosition = Constants.ZPosition.boardBase
+                    gridNode.addChild(gridCell)
                 }
             }
         }
+        
+        boardNode.addChild(gridNode)
     }
     
     private func updateObjectZPosition(_ node: SKSpriteNode, type: Constants.ZPosition.GameObjectType, row: Int) {
@@ -263,15 +254,16 @@ class GameScene: SKScene {
     
     private func setupGameObjects() {
         setupPlayer()
-        setupHorseshoes()
         setupObstacles()
-        setupPillars()
+        setupDecorativeElements()
     }
     
     private func setupPlayer() {
         let size = CGSize(width: cellSize * Constants.NodeScale.player,
                           height: cellSize * Constants.NodeScale.player * 1.6)
-        let texture = SKTexture(image: UIImage(resource: SkinManager.shared.currentSkin.imageResource))
+        
+        // Use hero1 as the default texture for the player
+        let texture = SKTexture(imageNamed: ImageNames.hero1.rawValue)
         
         playerNode = SKSpriteNode(texture: texture, size: size)
         playerNode.position = objectPositionFor(gridX: viewModel.playerPosition.x,
@@ -280,19 +272,7 @@ class GameScene: SKScene {
         boardNode.addChild(playerNode)
     }
     
-    private func setupHorseshoes() {
-        let size = CGSize(width: cellSize * Constants.NodeScale.horseshoe,
-                          height: cellSize * Constants.NodeScale.horseshoe)
-        let texture = SKTexture(imageNamed: ImageNames.hShoe.rawValue)
-        
-        for position in viewModel.horseshoePositions {
-            let node = SKSpriteNode(texture: texture, size: size)
-            node.position = objectPositionFor(gridX: position.x, gridY: position.y)
-            updateObjectZPosition(node, type: .horseshoe, row: position.y)
-            boardNode.addChild(node)
-            horseshoeNodes.append(node)
-        }
-    }
+
     
     private func setupObstacles() {
         let size = CGSize(width: cellSize * Constants.NodeScale.obstacle,
@@ -308,19 +288,23 @@ class GameScene: SKScene {
         }
     }
     
-    private func setupPillars() {
-        let size = CGSize(width: cellSize * Constants.NodeScale.pillar,
-                          height: cellSize * Constants.NodeScale.pillar * 3.5)
-        let texture = SKTexture(imageNamed: ImageNames.pillar.rawValue)
-        
-        for position in viewModel.pillarPositions {
-            let node = SKSpriteNode(texture: texture, size: size)
-            node.position = objectPositionFor(gridX: position.x, gridY: position.y)
-            updateObjectZPosition(node, type: .pillar, row: position.y)
+    private func setupDecorativeElements() {
+        for element in viewModel.decorativeElements {
+            let texture = SKTexture(imageNamed: element.imageName)
+            let elementSize = CGSize(
+                width: cellSize * element.sizeScale.width,
+                height: cellSize * element.sizeScale.height
+            )
+            
+            let node = SKSpriteNode(texture: texture, size: elementSize)
+            node.position = objectPositionFor(gridX: element.position.x, gridY: element.position.y)
+            updateObjectZPosition(node, type: .decorative, row: element.position.y)
             boardNode.addChild(node)
-            pillarNodes.append(node)
+            decorativeElementNodes.append(node)
         }
     }
+    
+
     
     // MARK: - Private Methods - Position Calculation
     
@@ -336,61 +320,7 @@ class GameScene: SKScene {
         return CGPoint(x: basePosition.x, y: basePosition.y + cellSize / 2)
     }
     
-    // MARK: - Private Methods - Animation & Game Logic
-    
-    private func calculatePath(from start: (x: Int, y: Int),
-                             to end: (x: Int, y: Int)) -> [(x: Int, y: Int)] {
-        var path: [(x: Int, y: Int)] = []
-        
-        if start.x == end.x {
-            let step = end.y > start.y ? 1 : -1
-            for y in stride(from: start.y + step, through: end.y, by: step) {
-                path.append((x: start.x, y: y))
-            }
-        } else if start.y == end.y {
-            let step = end.x > start.x ? 1 : -1
-            for x in stride(from: start.x + step, through: end.x, by: step) {
-                path.append((x: x, y: start.y))
-            }
-        }
-        
-        return path
-    }
-    
-    private func animateHorseshoe(_ node: SKSpriteNode,
-                                     along path: [(x: Int, y: Int)],
-                                  completion: @escaping () -> Void) {
-        var actions: [SKAction] = []
-        
-        for gridPos in path {
-            let destination = objectPositionFor(gridX: gridPos.x, gridY: gridPos.y)
-            let moveAction = SKAction.move(to: destination, duration: Constants.moveAnimationDuration)
-            let updateZAction = SKAction.run { [weak self] in
-                guard let self = self else { return }
-                self.updateObjectZPosition(node, type: .horseshoe, row: gridPos.y)
-            }
-            actions.append(moveAction)
-            actions.append(updateZAction)
-        }
-        
-        let sequence = SKAction.sequence(actions)
-        node.run(sequence, completion: completion)
-    }
-    
-    private func highlightHorseshoe(_ node: SKSpriteNode) {
-        node.color = .green
-        node.colorBlendFactor = 0.5
-    }
-    
-    private func handleThrowResult(_ result: GameViewModel.ThrowResult) {
-        if viewModel.isGameLost {
-            gameOverCallback?(false)
-        } else if viewModel.isVictory() {
-            gameOverCallback?(true)
-        } else {
-            //
-        }
-    }
+
     
     // MARK: - Touch Handling & Gesture Detection
     
@@ -406,25 +336,15 @@ class GameScene: SKScene {
               let startTime = touchStartTime else { return }
         
         let endPoint = touch.location(in: self)
-        let duration = touch.timestamp - startTime
+//        let duration = touch.timestamp - startTime
+        let _ = touch.timestamp - startTime
         
         // Reset touch tracking
         touchStartPoint = nil
         touchStartTime = nil
         
-        // Check if it's a tap (short duration and small movement)
-        let distance = sqrt(pow(endPoint.x - startPoint.x, 2) + pow(endPoint.y - startPoint.y, 2))
-        
-        if duration < maximumTapDuration && distance < minimumSwipeDistance {
-            // Handle tap gesture - perform throw
-            Task { @MainActor in
-                SettingsManager.shared.playClick()
-            }
-            performThrow()
-            return
-        }
-        
         // Check if it's a swipe (sufficient distance)
+        let distance = sqrt(pow(endPoint.x - startPoint.x, 2) + pow(endPoint.y - startPoint.y, 2))
         if distance >= minimumSwipeDistance {
             let direction = calculateSwipeDirection(from: startPoint, to: endPoint)
             if let dir = direction {

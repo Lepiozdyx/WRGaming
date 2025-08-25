@@ -7,6 +7,7 @@ final class GameCoordinator: ObservableObject {
     
     @Published private(set) var showEndGame = false
     @Published private(set) var isVictory = false
+    @Published var playerStats = PlayerStats()
     
     // MARK: - Private Properties
     
@@ -70,7 +71,7 @@ final class GameCoordinator: ObservableObject {
     }
     
     func performThrow() {
-        scene?.performThrow()
+//        scene?.performThrow()
     }
     
     // MARK: - Private Methods

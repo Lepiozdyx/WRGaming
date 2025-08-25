@@ -14,14 +14,23 @@ struct GameView: View {
                     .ignoresSafeArea()
                 
                 VStack {
+                    // Top Bar with game UI
+                    GameTopBarView(
+                        playerStats: coordinator.playerStats,
+                        onPauseAction: {
+                            // TODO: Implement pause functionality
+                        }
+                    )
+                    
+                    Spacer()
+                    
+                    // Close button at bottom
                     CloseGameView {
                         coordinator.cleanup()
                         dismiss()
                     }
                     .padding(.horizontal)
-                    .padding(.top)
-                    
-                    Spacer()
+                    .padding(.bottom)
                 }
             }
         }
