@@ -53,6 +53,13 @@ class GameScene: SKScene {
     var viewModel: GameViewModel!
     var gameOverCallback: ((Bool) -> Void)?
     
+    // MARK: - Gesture Properties
+    
+    private var touchStartPoint: CGPoint?
+    private var touchStartTime: TimeInterval?
+    private let minimumSwipeDistance: CGFloat = 30
+    private let maximumTapDuration: TimeInterval = 0.3
+    
     private var backgroundNode: SKSpriteNode?
     private var boardNode: SKNode!
     private var playerNode: SKSpriteNode!
@@ -77,16 +84,8 @@ class GameScene: SKScene {
     }
     
     private var availableGameArea: CGRect {
-        let isLandscape = size.width > size.height
-        if isLandscape {
-            let leftPadding = Constants.controlPanelWidthLandscape
-            let rightPadding = Constants.controlPanelWidthLandscape
-            let width = size.width - leftPadding - rightPadding
-            return CGRect(x: leftPadding, y: 0, width: width, height: size.height)
-        } else {
-            let height = size.height
-            return CGRect(x: 0, y: 0, width: size.width, height: height)
-        }
+        // Now that we don't have control panels, we can use the full screen area
+        return CGRect(x: 0, y: 0, width: size.width, height: size.height)
     }
     
     private var boardWidth: CGFloat {
@@ -390,6 +389,68 @@ class GameScene: SKScene {
             gameOverCallback?(true)
         } else {
             //
+        }
+    }
+    
+    // MARK: - Touch Handling & Gesture Detection
+    
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first else { return }
+        touchStartPoint = touch.location(in: self)
+        touchStartTime = touch.timestamp
+    }
+    
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first,
+              let startPoint = touchStartPoint,
+              let startTime = touchStartTime else { return }
+        
+        let endPoint = touch.location(in: self)
+        let duration = touch.timestamp - startTime
+        
+        // Reset touch tracking
+        touchStartPoint = nil
+        touchStartTime = nil
+        
+        // Check if it's a tap (short duration and small movement)
+        let distance = sqrt(pow(endPoint.x - startPoint.x, 2) + pow(endPoint.y - startPoint.y, 2))
+        
+        if duration < maximumTapDuration && distance < minimumSwipeDistance {
+            // Handle tap gesture - perform throw
+            Task { @MainActor in
+                SettingsManager.shared.playClick()
+            }
+            performThrow()
+            return
+        }
+        
+        // Check if it's a swipe (sufficient distance)
+        if distance >= minimumSwipeDistance {
+            let direction = calculateSwipeDirection(from: startPoint, to: endPoint)
+            if let dir = direction {
+                movePlayer(direction: dir)
+            }
+        }
+    }
+    
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // Reset touch tracking
+        touchStartPoint = nil
+        touchStartTime = nil
+    }
+    
+    private func calculateSwipeDirection(from startPoint: CGPoint, to endPoint: CGPoint) -> GameViewModel.Direction? {
+        let deltaX = endPoint.x - startPoint.x
+        let deltaY = endPoint.y - startPoint.y
+        
+        // Determine which axis has the larger movement
+        if abs(deltaX) > abs(deltaY) {
+            // Horizontal swipe
+            return deltaX > 0 ? .right : .left
+        } else {
+            // Vertical swipe
+            // Note: In SpriteKit, positive Y is up, so we need to handle this correctly
+            return deltaY > 0 ? .up : .down
         }
     }
 }

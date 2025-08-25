@@ -22,10 +22,6 @@ struct GameView: View {
                     .padding(.top)
                     
                     Spacer()
-                    
-                    ControlPanelView(scene: currentScene)
-                        .padding(.horizontal)
-                        .padding(.bottom, 20)
                 }
             }
         }
