@@ -44,8 +44,8 @@ final class LevelManager: ObservableObject {
     
     private static let levelConfigurations: [LevelType: LevelConfiguration] = [
         .level1: LevelConfiguration(
-            gridWidth: 6,
-            gridHeight: 2,
+            gridWidth: 15,
+            gridHeight: 10,
             playerStart: Position(x: 0, y: 1),
             horseshoes: [Position(x: 2, y: 1)],
             pillars: [Position(x: 4, y: 1)],
