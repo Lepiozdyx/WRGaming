@@ -15,6 +15,7 @@ class GameViewModel: ObservableObject {
     
     @Published private(set) var playerPosition: (x: Int, y: Int)
     @Published private(set) var isGameLost = false
+    @Published private(set) var enemies: [Enemy] = []
     
     let obstaclePositions: [(x: Int, y: Int)]
     let emptyTilePositions: [(x: Int, y: Int)]
@@ -23,6 +24,7 @@ class GameViewModel: ObservableObject {
     // MARK: - Private Properties
     
     private let initialPlayerPosition: (x: Int, y: Int)
+    private let enemyManager = EnemyManager()
     
     // MARK: - Initialization
     
@@ -37,6 +39,9 @@ class GameViewModel: ObservableObject {
         self.decorativeElements = configuration.decorativeElements
         
         self.initialPlayerPosition = (configuration.playerStart.x, configuration.playerStart.y)
+        
+        // Initialize enemies
+        self.enemies = enemyManager.generateEnemies(for: configuration)
     }
     
     // MARK: - Public Methods
@@ -58,6 +63,34 @@ class GameViewModel: ObservableObject {
     func resetGame() {
         isGameLost = false
         playerPosition = initialPlayerPosition
+        enemyManager.resetEnemyHealth()
+        enemies = enemyManager.enemies
+    }
+    
+    // MARK: - Enemy Methods
+    
+    func initializeEnemies(for configuration: LevelConfiguration) {
+        enemies = enemyManager.generateEnemies(for: configuration)
+    }
+    
+    func getEnemyAt(position: (x: Int, y: Int)) -> Enemy? {
+        return enemyManager.getEnemyAt(position: Position(x: position.x, y: position.y))
+    }
+    
+    func isAdjacentToEnemy(position: (x: Int, y: Int)) -> Enemy? {
+        return enemyManager.getAdjacentEnemy(to: Position(x: position.x, y: position.y))
+    }
+    
+    func startCombatWithEnemy(_ enemy: Enemy) {
+        enemyManager.startCombat(with: enemy.id)
+        // Update the published enemies array
+        enemies = enemyManager.enemies
+    }
+    
+    func endCombatWithEnemy(_ enemy: Enemy) {
+        enemyManager.endCombat(with: enemy.id)
+        // Update the published enemies array
+        enemies = enemyManager.enemies
     }
     
     // MARK: - Private Methods

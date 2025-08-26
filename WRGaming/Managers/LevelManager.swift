@@ -6,6 +6,7 @@ struct Position: Equatable {
 }
 
 struct LevelConfiguration {
+    let level: LevelType
     let gridWidth: Int
     let gridHeight: Int
     let playerStart: Position
@@ -44,6 +45,7 @@ final class LevelManager: ObservableObject {
     
     private static let levelConfigurations: [LevelType: LevelConfiguration] = [
         .level1: LevelConfiguration(
+            level: .level1,
             gridWidth: 15,
             gridHeight: 10,
             playerStart: Position(x: 7, y: 1),
@@ -59,6 +61,7 @@ final class LevelManager: ObservableObject {
         ),
         
         .level2: LevelConfiguration(
+            level: .level2,
             gridWidth: 15,
             gridHeight: 10,
             playerStart: Position(x: 7, y: 1),
@@ -72,6 +75,7 @@ final class LevelManager: ObservableObject {
         ),
         
         .level3: LevelConfiguration(
+            level: .level3,
             gridWidth: 15,
             gridHeight: 10,
             playerStart: Position(x: 7, y: 1),
@@ -85,6 +89,7 @@ final class LevelManager: ObservableObject {
         ),
         
         .level4: LevelConfiguration(
+            level: .level4,
             gridWidth: 15,
             gridHeight: 10,
             playerStart: Position(x: 7, y: 1),
@@ -98,6 +103,7 @@ final class LevelManager: ObservableObject {
         ),
         
         .level5: LevelConfiguration(
+            level: .level5,
             gridWidth: 15,
             gridHeight: 10,
             playerStart: Position(x: 7, y: 1),
@@ -112,6 +118,7 @@ final class LevelManager: ObservableObject {
         ),
         
         .level6: LevelConfiguration(
+            level: .level6,
             gridWidth: 15,
             gridHeight: 10,
             playerStart: Position(x: 7, y: 1),

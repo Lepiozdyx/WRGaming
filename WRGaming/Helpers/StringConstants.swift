@@ -26,4 +26,7 @@ enum ImageNames: String {
     
     // UI elements
     case coin, heart
+    
+    // Frame assets
+    case hpFrame, achiFrame, backFrame, scoreFrame, rays
 }

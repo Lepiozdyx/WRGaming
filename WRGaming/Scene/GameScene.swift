@@ -23,13 +23,15 @@ class GameScene: SKScene {
             // Object types z-offset within their row
             enum GameObjectType {
                 case player
+                case enemy
                 case obstacle
                 case decorative
                 
                 var zOffset: CGFloat {
                     switch self {
                     case .player: return 5
-                    case .obstacle: return 4
+                    case .enemy: return 4
+                    case .obstacle: return 3
                     case .decorative: return 1
                     }
                 }
@@ -61,6 +63,7 @@ class GameScene: SKScene {
     private var playerNode: SKSpriteNode!
     private var obstacleNodes: [SKSpriteNode] = []
     private var decorativeElementNodes: [SKSpriteNode] = []
+    private var enemyNodes: [UUID: EnemyNode] = [:]
     
     private var cellSize: CGFloat {
         let maxWidth = availableGameArea.width * Constants.boardScale
@@ -117,6 +120,7 @@ class GameScene: SKScene {
         boardNode.removeAllChildren()
         obstacleNodes.removeAll()
         decorativeElementNodes.removeAll()
+        enemyNodes.removeAll()
         playerNode = nil
         
         setupScene()
@@ -151,6 +155,11 @@ class GameScene: SKScene {
         }
         
         playerNode.run(SKAction.sequence([moveAction, updateZAction, stopAnimationAction]))
+        
+        // Check for adjacent enemies after movement
+        if let adjacentEnemy = viewModel.isAdjacentToEnemy(position: viewModel.playerPosition) {
+            startCombatWithEnemy(adjacentEnemy)
+        }
     }
     
     // MARK: - Animation Methods
@@ -256,6 +265,7 @@ class GameScene: SKScene {
         setupPlayer()
         setupObstacles()
         setupDecorativeElements()
+        setupEnemies()
     }
     
     private func setupPlayer() {
@@ -302,6 +312,33 @@ class GameScene: SKScene {
             boardNode.addChild(node)
             decorativeElementNodes.append(node)
         }
+    }
+    
+    private func setupEnemies() {
+        for enemy in viewModel.enemies {
+            let enemyNode = EnemyNode(enemy: enemy, cellSize: cellSize)
+            enemyNode.position = objectPositionFor(gridX: enemy.position.x, gridY: enemy.position.y)
+            updateObjectZPosition(enemyNode.spriteNode, type: .enemy, row: enemy.position.y)
+            boardNode.addChild(enemyNode)
+            enemyNodes[enemy.id] = enemyNode
+            enemyNode.startIdleAnimation()
+        }
+    }
+    
+    // MARK: - Enemy Combat Methods
+    
+    private func startCombatWithEnemy(_ enemy: Enemy) {
+        guard let enemyNode = enemyNodes[enemy.id] else { return }
+        viewModel.startCombatWithEnemy(enemy)
+        enemyNode.showHealthBar()
+        enemyNode.updateForCombatState()
+    }
+    
+    private func endCombatWithEnemy(_ enemy: Enemy) {
+        guard let enemyNode = enemyNodes[enemy.id] else { return }
+        viewModel.endCombatWithEnemy(enemy)
+        enemyNode.hideHealthBar()
+        enemyNode.updateForCombatState()
     }
     
 
