@@ -45,7 +45,7 @@ enum ElementType {
     }
 }
 
-struct GameElement {
+struct GameElement2 {
     let type: ElementType
     let position: (x: Int, y: Int)
     
@@ -62,7 +62,7 @@ struct GameElement {
 
 // MARK: - Convenience Extensions
 
-extension GameElement {
+extension GameElement2 {
     var imageName: String {
         type.imageName
     }
@@ -82,20 +82,20 @@ extension GameElement {
 
 // MARK: - Factory Methods
 
-extension GameElement {
-    static func tree(_ variant: Int, at position: (x: Int, y: Int)) -> GameElement {
-        GameElement(type: .tree(variant: variant), position: position)
+extension GameElement2 {
+    static func tree(_ variant: Int, at position: (x: Int, y: Int)) -> GameElement2 {
+        GameElement2(type: .tree(variant: variant), position: position)
     }
     
-    static func rock(_ variant: Int, at position: (x: Int, y: Int)) -> GameElement {
-        GameElement(type: .rock(variant: variant), position: position)
+    static func rock(_ variant: Int, at position: (x: Int, y: Int)) -> GameElement2 {
+        GameElement2(type: .rock(variant: variant), position: position)
     }
     
-    static func stump(at position: (x: Int, y: Int)) -> GameElement {
-        GameElement(type: .rock(variant: 3), position: position)
+    static func stump(at position: (x: Int, y: Int)) -> GameElement2 {
+        GameElement2(type: .rock(variant: 3), position: position)
     }
     
-    static func grass(_ variant: Int, at position: (x: Int, y: Int)) -> GameElement {
-        GameElement(type: .grass(variant: variant), position: position)
+    static func grass(_ variant: Int, at position: (x: Int, y: Int)) -> GameElement2 {
+        GameElement2(type: .grass(variant: variant), position: position)
     }
 }
