@@ -6,8 +6,7 @@ struct EnemySpawnData {
 }
 
 class EnemySpawnAlgorithm {
-    private let minimumDistanceFromPlayer: Int = 3
-    private let enemiesPerLevel: Int = 3 // Always spawn exactly 3 enemies
+    private let minimumDistanceFromPlayer: Int = 2 // Reduced from 3 for better spawning
     
     func generateEnemySpawns(
         gridSize: (width: Int, height: Int),
@@ -15,7 +14,7 @@ class EnemySpawnAlgorithm {
         obstacles: [Position],
         decorativeElements: [GameElement],
         emptyTiles: [Position],
-        level: LevelType
+        waveConfig: WaveConfiguration
     ) -> [EnemySpawnData] {
         let validPositions = getValidSpawnPositions(
             gridSize: gridSize,
@@ -25,21 +24,8 @@ class EnemySpawnAlgorithm {
             emptyTiles: emptyTiles
         )
         
-        // Ensure we have enough valid positions
-        guard validPositions.count >= enemiesPerLevel else {
-            print("Warning: Not enough valid spawn positions (\(validPositions.count)) for \(enemiesPerLevel) enemies")
-            // Generate enemies for available positions
-            return Array(validPositions.shuffled().prefix(min(validPositions.count, enemiesPerLevel))).map { position in
-                EnemySpawnData(type: selectEnemyType(for: position, level: level), position: position)
-            }
-        }
-        
-        // Randomly select exactly 3 positions
-        let selectedPositions = Array(validPositions.shuffled().prefix(enemiesPerLevel))
-        
-        return selectedPositions.map { position in
-            EnemySpawnData(type: selectEnemyType(for: position, level: level), position: position)
-        }
+        // Generate enemies based on wave configuration
+        return spawnEnemiesFromConfig(waveConfig: waveConfig, validPositions: validPositions)
     }
     
     private func getValidSpawnPositions(
@@ -109,10 +95,35 @@ class EnemySpawnAlgorithm {
         return true
     }
     
-    private func selectEnemyType(for position: Position, level: LevelType) -> EnemyType {
-        // Basic random selection for now
-        // Could be enhanced with position-based or level-based logic later
-        let allTypes = EnemyType.allCases
-        return allTypes.randomElement() ?? .spitter
+    private func spawnEnemiesFromConfig(waveConfig: WaveConfiguration, validPositions: [Position]) -> [EnemySpawnData] {
+        var spawns: [EnemySpawnData] = []
+        var availablePositions = validPositions.shuffled()
+        
+        // Ensure we have enough positions for all enemies
+        let totalEnemies = waveConfig.totalEnemies
+        guard availablePositions.count >= totalEnemies else {
+            print("Warning: Not enough valid spawn positions (\(availablePositions.count)) for \(totalEnemies) enemies")
+            // Spawn as many as possible
+            for (index, position) in availablePositions.enumerated() {
+                if index < waveConfig.enemyComposition.count {
+                    let enemyTypeCount = waveConfig.enemyComposition[index % waveConfig.enemyComposition.count]
+                    spawns.append(EnemySpawnData(type: enemyTypeCount.type, position: position))
+                }
+            }
+            return spawns
+        }
+        
+        // Spawn enemies according to wave configuration
+        var positionIndex = 0
+        for enemyTypeCount in waveConfig.enemyComposition {
+            for _ in 0..<enemyTypeCount.count {
+                guard positionIndex < availablePositions.count else { break }
+                let position = availablePositions[positionIndex]
+                spawns.append(EnemySpawnData(type: enemyTypeCount.type, position: position))
+                positionIndex += 1
+            }
+        }
+        
+        return spawns
     }
 }

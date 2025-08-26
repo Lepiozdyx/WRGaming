@@ -2,8 +2,8 @@ import Foundation
 import SpriteKit
 
 class EnemyManager: ObservableObject {
-    @Published private(set) var enemies: [Enemy] = []
-    private let spawnAlgorithm = EnemySpawnAlgorithm()
+    @Published var enemies: [Enemy] = []
+    let spawnAlgorithm = EnemySpawnAlgorithm()
     private var textureCache: [EnemyType: [SKTexture]] = [:]
     
     init() {
@@ -13,13 +13,17 @@ class EnemyManager: ObservableObject {
     // MARK: - Enemy Generation
     
     func generateEnemies(for configuration: LevelConfiguration) -> [Enemy] {
+        // Convert level to wave configuration
+        let waveNumber = configuration.waveNumber
+        let waveConfig = WaveConfiguration.configuration(for: waveNumber)
+        
         let enemySpawns = spawnAlgorithm.generateEnemySpawns(
             gridSize: (width: configuration.gridWidth, height: configuration.gridHeight),
             playerStart: configuration.playerStart,
             obstacles: configuration.obstacles,
             decorativeElements: configuration.decorativeElements,
             emptyTiles: configuration.emptyTiles,
-            level: configuration.level
+            waveConfig: waveConfig
         )
         
         let newEnemies = enemySpawns.map { spawnData in

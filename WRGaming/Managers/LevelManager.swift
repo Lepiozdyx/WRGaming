@@ -1,6 +1,6 @@
 import Foundation
 
-struct Position: Equatable {
+struct Position: Equatable, Hashable {
     let x: Int
     let y: Int
 }
@@ -178,5 +178,21 @@ final class LevelManager: ObservableObject {
         currentLevel = .level1
         unlockedLevels = [.level1]
         saveProgress()
+    }
+}
+
+// MARK: - LevelConfiguration Extension for Wave Mapping
+
+extension LevelConfiguration {
+    /// Maps level to corresponding wave number for enemy generation
+    var waveNumber: Int {
+        switch level {
+        case .level1: return 1  // Wave 1: 3 spitters, 2 runners, grass field
+        case .level2: return 4  // Wave 4: 2 spitters, 2 runners, 1 bloater, snow field
+        case .level3: return 8  // Wave 8: 2 runners, 2 bloaters, 1 berserker, sand field
+        case .level4: return 13 // Wave 13: 3 bloaters, 2 berserkers, grass field
+        case .level5: return 18 // Wave 18: 2 bloaters, 3 berserkers, volcanic field
+        case .level6: return 20 // Wave 20: 2 bloaters, 3 berserkers, volcanic field
+        }
     }
 }

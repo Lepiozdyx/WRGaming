@@ -50,6 +50,7 @@ class GameScene: SKScene {
     
     var viewModel: GameViewModel!
     var gameOverCallback: ((Bool) -> Void)?
+    var victoryCallback: (() -> Void)?
     
     // MARK: - Gesture Properties
     
@@ -58,12 +59,13 @@ class GameScene: SKScene {
     private let minimumSwipeDistance: CGFloat = 30
     private let maximumTapDuration: TimeInterval = 0.3
     
-    private var backgroundNode: SKSpriteNode?
+    private var backgroundController: BackgroundController?
     private var boardNode: SKNode!
     private var playerNode: SKSpriteNode!
     private var obstacleNodes: [SKSpriteNode] = []
     private var decorativeElementNodes: [SKSpriteNode] = []
     private var enemyNodes: [UUID: EnemyNode] = [:]
+    private var resourceNodes: [UUID: SKSpriteNode] = [:]
     
     private var cellSize: CGFloat {
         let maxWidth = availableGameArea.width * Constants.boardScale
@@ -158,7 +160,8 @@ class GameScene: SKScene {
         
         // Check for adjacent enemies after movement
         if let adjacentEnemy = viewModel.isAdjacentToEnemy(position: viewModel.playerPosition) {
-            startCombatWithEnemy(adjacentEnemy)
+            // Let the viewModel handle combat initiation since it manages combat state
+            // The combat system is already handled through the viewModel's combat flow
         }
     }
     
@@ -200,15 +203,8 @@ class GameScene: SKScene {
     }
     
     private func setupBackground() {
-        backgroundNode?.removeFromParent()
-        
-        // Create solid color background based on field type
-        let bgColor = UIColor(viewModel.fieldType.color)
-        let bgNode = SKSpriteNode(color: bgColor, size: size)
-        bgNode.position = .zero
-        bgNode.zPosition = Constants.ZPosition.background
-        addChild(bgNode)
-        backgroundNode = bgNode
+        backgroundController = BackgroundController(scene: self)
+        backgroundController?.setupInitialBackground(fieldType: viewModel.getCurrentFieldType(), size: size)
     }
     
     private func setupBoardNode() {
@@ -325,20 +321,26 @@ class GameScene: SKScene {
         }
     }
     
-    // MARK: - Enemy Combat Methods
+    // MARK: - Resource Management
     
-    private func startCombatWithEnemy(_ enemy: Enemy) {
-        guard let enemyNode = enemyNodes[enemy.id] else { return }
-        viewModel.startCombatWithEnemy(enemy)
-        enemyNode.showHealthBar()
-        enemyNode.updateForCombatState()
-    }
-    
-    private func endCombatWithEnemy(_ enemy: Enemy) {
-        guard let enemyNode = enemyNodes[enemy.id] else { return }
-        viewModel.endCombatWithEnemy(enemy)
-        enemyNode.hideHealthBar()
-        enemyNode.updateForCombatState()
+    func updateResources() {
+        // Remove old resource nodes
+        for (_, node) in resourceNodes {
+            node.removeFromParent()
+        }
+        resourceNodes.removeAll()
+        
+        // Add new resource nodes
+        for resource in viewModel.activeResources {
+            let texture = SKTexture(imageNamed: resource.type.imageName)
+            let resourceNode = SKSpriteNode(texture: texture)
+            resourceNode.size = CGSize(width: cellSize * 0.3, height: cellSize * 0.3)
+            resourceNode.position = objectPositionFor(gridX: resource.position.x, gridY: resource.position.y)
+            resourceNode.zPosition = Constants.ZPosition.forGameObject(at: resource.position.y, type: .decorative)
+            
+            boardNode.addChild(resourceNode)
+            resourceNodes[resource.id] = resourceNode
+        }
     }
     
 

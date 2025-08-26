@@ -18,8 +18,8 @@ final class GameCoordinator: ObservableObject {
     // MARK: - Initialization
     
     init() {
-        let config = levelManager.configuration(for: levelManager.currentLevel)
-        self.viewModel = GameViewModel(configuration: config)
+        // GameViewModel now uses default initialization
+        self.viewModel = GameViewModel()
     }
     
     // MARK: - Scene Management
@@ -41,14 +41,14 @@ final class GameCoordinator: ObservableObject {
         scene = nil
         showEndGame = false
         isVictory = false
-        viewModel.resetGame()
+        viewModel.startNewGame()
     }
     
     // MARK: - Game Flow Control
     
     func resetLevel() {
         showEndGame = false
-        viewModel.resetGame()
+        viewModel.startNewGame()
         scene?.resetScene()
     }
     
@@ -57,8 +57,7 @@ final class GameCoordinator: ObservableObject {
         showEndGame = false
         
         // Create new viewModel with next level configuration
-        let config = levelManager.configuration(for: levelManager.currentLevel)
-        viewModel = GameViewModel(configuration: config)
+        viewModel = GameViewModel()
         
         // Reset scene with new viewModel
         scene?.viewModel = viewModel
