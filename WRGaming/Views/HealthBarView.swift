@@ -12,7 +12,7 @@ struct HealthBarView: View {
     private var healthColor: Color {
         switch healthPercentage {
         case 0.7...1.0:
-            return .green
+            return .teal.opacity(0.8)
         case 0.3..<0.7:
             return .yellow
         default:
@@ -21,56 +21,40 @@ struct HealthBarView: View {
     }
     
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                // Background
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.3))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(Color.white.opacity(0.6), lineWidth: 1)
-                    )
-                
-                // Health bar fill
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(
-                        LinearGradient(
-                            gradient: Gradient(colors: [
-                                healthColor.opacity(0.9),
-                                healthColor
-                            ]),
-                            startPoint: .top,
-                            endPoint: .bottom
+        VStack(spacing: 0) {
+            // Background
+            Image(.hpFrame)
+                .resizable()
+                .frame(width: 350, height: 25)
+                .background(alignment: .leading) {
+                    // Health bar fill
+                    Rectangle()
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [.white, healthColor]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    )
-                    .frame(width: geometry.size.width * healthPercentage)
-                    .animation(.easeInOut(duration: 0.3), value: healthPercentage)
-                
-                // Health text overlay
-                HStack {
-                    Spacer()
-                    Text("\(current)/\(maximum)")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.white)
-                        .shadow(color: .black.opacity(0.8), radius: 1, x: 0, y: 1)
-                    Spacer()
+                        // TODO: make the width of the health bar dependent on the current health level
+                        .frame(width: 340, height: 17)
+                        .animation(.easeInOut(duration: 0.3), value: healthPercentage)
+                        .padding(.horizontal, 5)
                 }
-            }
+            
+            // Health text overlay
+            Text("\(current) hp")
+                .silkscreenFont(14)
         }
     }
 }
 
-#Preview("Full Health") {
-    HealthBarView(current: 100, maximum: 100)
-        .frame(width: 120, height: 20)
-}
-
-#Preview("Half Health") {
-    HealthBarView(current: 50, maximum: 100)
-        .frame(width: 120, height: 20)
-}
-
-#Preview("Low Health") {
-    HealthBarView(current: 15, maximum: 100)
-        .frame(width: 120, height: 20)
+#Preview {
+    VStack(spacing: 20) {
+        HealthBarView(current: 100, maximum: 100)
+        
+        HealthBarView(current: 50, maximum: 100)
+        
+        HealthBarView(current: 20, maximum: 100)
+    }
 }

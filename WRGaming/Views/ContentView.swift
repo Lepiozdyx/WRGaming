@@ -9,43 +9,54 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundView(isMenu: true)
+                BackgroundView()
                 
                 VStack {
-                    ScoreboardView(value: scoreManager.score)
-
-                    HStack(spacing: 30) {
-                        // SettingsView
-                        NavigationLink(destination: SettingsView()) {
-                            MenuButtonView(name: .settings)
-                        }
+                    HStack(alignment: .top) {
+                        ScoreboardView(value: scoreManager.score)
                         
-                        // RulesView
-                        NavigationLink(destination: RulesView()) {
-                            MenuButtonView(name: .rules)
+                        Spacer()
+                        
+                        VStack(spacing: 15) {
+                            // SettingsView
+                            NavigationLink(destination: SettingsView()) {
+                                CircleButtonView(name: .gear)
+                            }
+                            
+                            // LadderView
+                            NavigationLink(destination: EmptyView() ) {
+                                CircleButtonView(name: .ladder)
+                            }
+                        }
+                    }
+                    Spacer()
+                }
+                .padding()
+                
+                HStack {
+                    Spacer()
+                    Spacer()
+                    VStack(spacing: 15) {
+                        // GameView
+                        NavigationLink(destination: GameView()) {
+                            MenuButtonView(name: "Play")
                         }
                         
                         // ShopView
-                        NavigationLink(destination: ShopView()) {
-                            MenuButtonView(name: .shop)
+                        NavigationLink(destination: EmptyView()) {
+                            MenuButtonView(name: "Shop")
+                        }
+                        
+                        // AchievementsView
+                        NavigationLink(destination: EmptyView()) {
+                            MenuButtonView(name: "Awards")
                         }
                     }
-                    .padding(.top)
-                    
                     Spacer()
-                    
-                    // GameView
-                    NavigationLink(destination: GameView()) {
-                        Image(.start)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 200)
-                    }
                 }
                 .padding()
             }
         }
-        .navigationViewStyle(.stack)
         .onAppear {
             settings.playBackgroundMusic()
         }

@@ -24,16 +24,11 @@ final class SettingsManager: ObservableObject {
         }
     }
     
-    private let appID: String
-    private let appStoreURL: URL
     private let defaults = UserDefaults.standard
     private var audioPlayer: AVAudioPlayer?
     private var clickPlayer: AVAudioPlayer?
     
     private init() {
-        self.appID = "6742404602"
-        self.appStoreURL = URL(string: "https://apps.apple.com/app/id\(appID)")!
-        
         self.isMusicEnabled = defaults.bool(forKey: "musicOn")
         self.isSoundEnabled = defaults.bool(forKey: "soundOn")
         
@@ -75,17 +70,6 @@ final class SettingsManager: ObservableObject {
         audioPlayer?.pause()
     }
     
-    
-    // MARK: Rate
-    func rateApp() {
-        let appStoreURL = "itms-apps://apps.apple.com/app/id\(appID)"
-        if let url = URL(string: appStoreURL),
-           UIApplication.shared.canOpenURL(url) {
-            UIApplication.shared.open(url)
-        } else {
-            UIApplication.shared.open(self.appStoreURL)
-        }
-    }
     
     // MARK: - Private methods
     private func setupDefaultSettings() {

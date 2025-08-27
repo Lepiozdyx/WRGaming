@@ -78,16 +78,16 @@ class EnemyNode: SKNode {
     
     func showHealthBar() {
         healthBarNode.show()
-        updateHealthBar()
+//        updateHealthBar()
     }
     
     func hideHealthBar() {
         healthBarNode.hide()
     }
     
-    func updateHealthBar() {
-        healthBarNode.updateHealth(current: enemy.currentHealth, max: enemy.maxHealth)
-    }
+//    func updateHealthBar() {
+//        healthBarNode.updateHealth(current: enemy.currentHealth, max: enemy.maxHealth)
+//    }
     
     // MARK: - State Updates
     

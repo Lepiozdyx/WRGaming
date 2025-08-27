@@ -5,19 +5,17 @@ struct LoadingView: View {
     @State private var progressBar: CGFloat = 0
     
     var body: some View {
-        ZStack(alignment: .bottom) {
-            BackgroundView(imageName: .bg3)
+        ZStack {
             
-            Image(.loadingBar)
+            
+            Image(.hpFrame)
                 .resizable()
-                .frame(width: 300,  height: 40)
-                .padding(.bottom)
-                .overlay(alignment: .leading) {
+                .frame(width: 250, height: 30)
+                .background(alignment: .leading) {
                     Rectangle()
-                        .foregroundStyle(.yellow)
-                        .frame(width: progressBar * 229, height: 23)
-                        .padding(.horizontal, 36)
-                        .padding(.bottom, 10)
+                        .fill(.yellow)
+                        .frame(width: progressBar * 240, height: 20)
+                        .padding(.horizontal, 5)
                 }
         }
         .onAppear {

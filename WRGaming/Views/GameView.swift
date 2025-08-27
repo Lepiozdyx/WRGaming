@@ -24,27 +24,29 @@ struct GameView: View {
                     
                     Spacer()
                     
-                    // Close button at bottom
-                    CloseGameView {
-                        coordinator.cleanup()
-                        dismiss()
+                    // TODO: Delete button after implement pause functionality
+                    HStack {
+                        Spacer()
+                        
+                        CloseButtonView {
+                            coordinator.cleanup()
+                            dismiss()
+                        }
                     }
-                    .padding(.horizontal)
-                    .padding(.bottom)
                 }
+                .padding()
             }
         }
         .navigationBarBackButtonHidden(true)
         .overlay {
             if coordinator.showEndGame {
-                EndgameView(
+                GameOverView(
                     isVictory: coordinator.isVictory,
                     goToMenuAction: {
                         coordinator.cleanup()
                         dismiss()
                     },
-                    tryAgainAction: coordinator.resetLevel,
-                    nextLvlAction: coordinator.nextLevel
+                    tryAgainAction: coordinator.resetLevel
                 )
             }
         }

@@ -259,7 +259,6 @@ class GameScene: SKScene {
     
     private func setupGameObjects() {
         setupPlayer()
-        setupObstacles()
         setupDecorativeElements()
         setupEnemies()
     }
@@ -276,22 +275,6 @@ class GameScene: SKScene {
                                                 gridY: viewModel.playerPosition.y)
         updateObjectZPosition(playerNode, type: .player, row: viewModel.playerPosition.y)
         boardNode.addChild(playerNode)
-    }
-    
-
-    
-    private func setupObstacles() {
-        let size = CGSize(width: cellSize * Constants.NodeScale.obstacle,
-                          height: cellSize * Constants.NodeScale.obstacle * 1.3)
-        
-        for position in viewModel.obstaclePositions {
-            let texture = SKTexture(imageNamed: ImageNames.cactus.rawValue)
-            let node = SKSpriteNode(texture: texture, size: size)
-            node.position = objectPositionFor(gridX: position.x, gridY: position.y)
-            updateObjectZPosition(node, type: .obstacle, row: position.y)
-            boardNode.addChild(node)
-            obstacleNodes.append(node)
-        }
     }
     
     private func setupDecorativeElements() {

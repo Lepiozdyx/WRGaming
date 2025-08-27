@@ -48,31 +48,31 @@ class EnemyHealthBar: SKNode {
         isHidden = true
     }
     
-    func updateHealth(current: Int, max: Int) {
-        guard max > 0 else { return }
-        
-        let healthPercentage = CGFloat(current) / CGFloat(max)
-//        let clampedPercentage = max(0, min(1, healthPercentage))
-        let clampedPercentage = 1.0
-        
-        // Update health fill width
-        let fillWidth = (maxWidth - Constants.healthBarPadding * 2) * clampedPercentage
-        let scaleAction = SKAction.scaleX(to: clampedPercentage, duration: Constants.animationDuration)
-        healthFill.run(scaleAction)
-        
-        // Update color based on health percentage
-        let newColor: UIColor
-        if clampedPercentage > 0.6 {
-            newColor = .systemGreen
-        } else if clampedPercentage > 0.3 {
-            newColor = .systemYellow
-        } else {
-            newColor = .systemRed
-        }
-        
-        let colorAction = SKAction.colorize(with: newColor, colorBlendFactor: 1.0, duration: Constants.animationDuration)
-        healthFill.run(colorAction)
-    }
+//    func updateHealth(current: Int, max: Int) {
+//        guard max > 0 else { return }
+//        
+//        let healthPercentage = CGFloat(current) / CGFloat(max)
+////        let clampedPercentage = max(0, min(1, healthPercentage))
+//        let clampedPercentage = 1.0
+//        
+//        // Update health fill width
+//        let fillWidth = (maxWidth - Constants.healthBarPadding * 2) * clampedPercentage
+//        let scaleAction = SKAction.scaleX(to: clampedPercentage, duration: Constants.animationDuration)
+//        healthFill.run(scaleAction)
+//        
+//        // Update color based on health percentage
+//        let newColor: UIColor
+//        if clampedPercentage > 0.6 {
+//            newColor = .systemGreen
+//        } else if clampedPercentage > 0.3 {
+//            newColor = .systemYellow
+//        } else {
+//            newColor = .systemRed
+//        }
+//        
+//        let colorAction = SKAction.colorize(with: newColor, colorBlendFactor: 1.0, duration: Constants.animationDuration)
+//        healthFill.run(colorAction)
+//    }
     
     func show() {
         isHidden = false

@@ -1,94 +1,51 @@
 import SwiftUI
 
 struct SettingsView: View {
-    
     @StateObject private var settings = SettingsManager.shared
+    @Environment(\.dismiss) private var dismiss
     
     var body: some View {
         ZStack {
-            BackgroundView(imageName: .bg1)
+            BackgroundView(imageName: .bgMenu)
+            
+            Color.black.opacity(0.5).ignoresSafeArea()
             
             ZStack {
-                Image(.underlay3)
+                Image(.backFrame)
                     .resizable()
-                    .frame(maxWidth: 450, maxHeight: 450)
+                    .scaledToFit()
+                    .frame(height: 250)
                     .overlay(alignment: .topTrailing) {
-                        XmarkButtonView()
+                        CloseButtonView { dismiss() }
                     }
-                    .padding()
                 
-                VStack(spacing: 30) {
-                    HStack(alignment: .bottom) {
-                        Image(.speaker)
+                VStack(spacing: 20) {
+                    Text("Settings")
+                        .silkscreenFont(30, font: .bold)
+                    
+                    HStack(spacing: 30) {
+                        Image(.sound)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 50)
+                            .frame(width: 45)
                         
-                        Spacer()
-                        
-                        VStack {
-                            HStack(spacing: 20) {
-                                Image(.on)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 30)
-                                
-                                Image(.off)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 40)
-                            }
-                            
-                            // Sounds
-                            ToggleButtonView(isEnabled: settings.isSoundEnabled) {
-                                settings.toggleSound()
-                            }
+                        // Sounds
+                        ToggleButtonView(isEnabled: settings.isSoundEnabled) {
+                            settings.toggleSound()
                         }
                     }
                     
-                    HStack(alignment: .bottom) {
-                        Image(.music)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 30)
-                        
-                        Spacer()
+                    HStack(spacing: 30) {
+                        Image(systemName: "music.note")
+                            .font(.system(size: 40, weight: .heavy))
+                            .foregroundStyle(.white)
                         
                         // Music
                         ToggleButtonView(isEnabled: settings.isMusicEnabled) {
                             settings.toggleMusic()
                         }
                     }
-                    
-                    Button {
-                        settings.rateApp()
-                        settings.playClick()
-                    } label: {
-                        Image(.frame2)
-                            .resizable()
-                            .frame(width: 150, height: 60)
-                            .overlay {
-                                Image(.rateUs)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .padding(20)
-                            }
-                            .overlay(alignment: .trailing) {
-                                Image(.thumbsUp)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .offset(x: 55, y: -10)
-                            }
-                            .overlay(alignment: .leading) {
-                                Image(.thumbsUp)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .scaleEffect(x: -1)
-                                    .offset(x: -55, y: -10)
-                            }
-                    }
                 }
-                .frame(maxWidth: 200)
             }
         }
         .navigationBarBackButtonHidden(true)
@@ -107,19 +64,10 @@ struct ToggleButtonView: View {
     
     var body: some View {
         Button {
-            withAnimation {
-                action()
-            }
+            action()
         } label: {
-            Image(.frame2)
-                .resizable()
-                .frame(width: 110, height: 60)
-                .overlay(alignment: isEnabled ? .leading : .trailing) {
-                    Image(.frame3)
-                        .resizable()
-                        .frame(width: 35, height: 35)
-                        .padding(.horizontal)
-                }
+            Text(isEnabled ? "On" : "Off")
+                .silkscreenFont(30, color: .black)
         }
         .buttonStyle(.plain)
     }

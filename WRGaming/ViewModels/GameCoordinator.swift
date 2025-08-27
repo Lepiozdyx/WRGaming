@@ -52,18 +52,6 @@ final class GameCoordinator: ObservableObject {
         scene?.resetScene()
     }
     
-    func nextLevel() {
-        levelManager.moveToNextLevel()
-        showEndGame = false
-        
-        // Create new viewModel with next level configuration
-        viewModel = GameViewModel()
-        
-        // Reset scene with new viewModel
-        scene?.viewModel = viewModel
-        scene?.resetScene()
-    }
-    
     // MARK: - Game Actions
     func movePlayer(direction: GameViewModel.Direction) {
         scene?.movePlayer(direction: direction)

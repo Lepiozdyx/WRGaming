@@ -1,26 +1,21 @@
 import SwiftUI
 
 struct MenuButtonView: View {
-    
-    let name: ImageResource
+    let name: String
     
     var body: some View {
-        Image(.underlay2)
+        Image(.capsuleButton)
             .resizable()
             .scaledToFit()
-            .frame(maxWidth: 150)
+            .frame(width: 160)
             .overlay {
-                Image(name)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 90)
-                    .offset(y: -3)
-                    .padding()
+                Text(name)
+                    .silkscreenFont(22, font: .bold)
             }
             .playSound()
     }
 }
 
 #Preview {
-    MenuButtonView(name: .rules)
+    MenuButtonView(name: "Play")
 }
