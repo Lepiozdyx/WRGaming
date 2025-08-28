@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct CowboyHorshoeApp: App {
+struct WRGamingApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

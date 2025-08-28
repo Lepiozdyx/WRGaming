@@ -1,13 +1,5 @@
 import Foundation
 
-enum GameState {
-    case playing
-    case inCombat
-    case waveComplete
-    case gameOver
-    case victory
-}
-
 class GameViewModel: ObservableObject {
     // MARK: - Types
     
@@ -19,8 +11,11 @@ class GameViewModel: ObservableObject {
     
     let gridWidth: Int
     let gridHeight: Int
+    let decorativeElements: [GameElement]
+    let obstaclePositions: [Position]
+    let emptyTilePositions: [Position]
     
-    @Published private(set) var playerPosition: (x: Int, y: Int)
+    @Published private(set) var playerPosition: Position
     @Published private(set) var enemies: [Enemy] = []
     @Published private(set) var gameState: GameState = .playing
     @Published private(set) var player: Player = Player()
@@ -29,12 +24,9 @@ class GameViewModel: ObservableObject {
     @Published private(set) var totalGems: Int = 0
     @Published private(set) var activeResources: [ResourceDrop] = []
     
-    let obstaclePositions: [(x: Int, y: Int)]
-    let emptyTilePositions: [(x: Int, y: Int)]
-    let decorativeElements: [GameElement]
-    
     // MARK: - Private Properties
     
+    private let staticMap = StaticMapConfiguration.shared
     private let waveManager = WaveManager()
     private let combatManager = CombatManager()
     private let resourceManager = ResourceManager()
@@ -42,17 +34,16 @@ class GameViewModel: ObservableObject {
     
     // MARK: - Initialization
     
-    init(gridWidth: Int = 15, gridHeight: Int = 10) {
-        self.gridWidth = gridWidth
-        self.gridHeight = gridHeight
+    init() {
+        // Use static map configuration
+        self.gridWidth = staticMap.gridSize.width
+        self.gridHeight = staticMap.gridSize.height
+        self.decorativeElements = staticMap.decorativeElements
+        self.obstaclePositions = staticMap.obstacles
+        self.emptyTilePositions = staticMap.emptyTiles
         
-        // Hero always starts in bottom-right corner
-        self.playerPosition = (gridWidth - 1, 0)
-        
-        // Basic configuration for wave-based gameplay
-        self.obstaclePositions = []
-        self.emptyTilePositions = []
-        self.decorativeElements = []
+        // Player starts at predefined position (bottom-right)
+        self.playerPosition = staticMap.playerStartPosition
         
         setupDelegates()
         startNewGame()
@@ -66,16 +57,16 @@ class GameViewModel: ObservableObject {
         var newPosition = playerPosition
         
         switch direction {
-        case .up:    newPosition.y += 1
-        case .down:  newPosition.y -= 1
-        case .left:  newPosition.x -= 1
-        case .right: newPosition.x += 1
+        case .up:    newPosition = Position(x: newPosition.x, y: newPosition.y + 1)
+        case .down:  newPosition = Position(x: newPosition.x, y: newPosition.y - 1)
+        case .left:  newPosition = Position(x: newPosition.x - 1, y: newPosition.y)
+        case .right: newPosition = Position(x: newPosition.x + 1, y: newPosition.y)
         }
         
         guard isValidPositionForPlayer(newPosition) else { return }
         
         // Check for resource collection
-        if let resource = resourceManager.getResourceAt(position: Position(x: newPosition.x, y: newPosition.y)) {
+        if let resource = resourceManager.getResourceAt(position: newPosition) {
             collectResource(resource)
         }
         
@@ -91,7 +82,7 @@ class GameViewModel: ObservableObject {
         // Reset all systems
         player = Player()
         gameState = .playing
-        playerPosition = (gridWidth - 1, 0)
+        playerPosition = staticMap.playerStartPosition
         
         waveManager.resetWaves()
         resourceManager.resetResources()
@@ -101,9 +92,8 @@ class GameViewModel: ObservableObject {
     }
     
     func getCurrentFieldType() -> FieldType {
-        return waveManager.currentWaveConfig.backgroundType
+        return staticMap.getFieldType(for: currentWave)
     }
-    
     
     // MARK: - Wave Management
     
@@ -111,14 +101,14 @@ class GameViewModel: ObservableObject {
         waveManager.startWave(wave)
         currentWave = wave
         
-        // Generate enemies for this wave
+        // Generate enemies for this wave using static map configuration
         let waveConfig = waveManager.currentWaveConfig
         let spawns = enemyManager.spawnAlgorithm.generateEnemySpawns(
             gridSize: (width: gridWidth, height: gridHeight),
-            playerStart: Position(x: playerPosition.x, y: playerPosition.y),
-            obstacles: [],
-            decorativeElements: [],
-            emptyTiles: [],
+            playerStart: playerPosition,
+            obstacles: obstaclePositions,
+            decorativeElements: decorativeElements,
+            emptyTiles: emptyTilePositions,
             waveConfig: waveConfig
         )
         
@@ -135,8 +125,9 @@ class GameViewModel: ObservableObject {
         } else {
             // Transition to next wave after delay
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                self?.startWave(self?.currentWave ?? 1 + 1)
-                self?.gameState = .playing
+                guard let self = self else { return }
+                self.startWave(self.currentWave + 1)
+                self.gameState = .playing
             }
         }
     }
@@ -157,7 +148,7 @@ class GameViewModel: ObservableObject {
     // MARK: - Resource Management
     
     private func collectResource(_ resource: ResourceDrop) {
-        if let collected = resourceManager.collectResource(at: resource.position) {
+        if let _ = resourceManager.collectResource(at: resource.position) {
             totalCoins = resourceManager.totalCoins
             totalGems = resourceManager.totalGems
             updateActiveResources()
@@ -168,27 +159,39 @@ class GameViewModel: ObservableObject {
         activeResources = resourceManager.activeDrops
     }
     
-    
-    func isAdjacentToEnemy(position: (x: Int, y: Int)) -> Enemy? {
-        return enemyManager.getAdjacentEnemy(to: Position(x: position.x, y: position.y))
+    func isAdjacentToEnemy(position: Position) -> Enemy? {
+        return enemyManager.getAdjacentEnemy(to: position)
     }
     
-    // MARK: - Private Methods
+    // MARK: - Position Validation
     
-    private func isValidPositionForPlayer(_ pos: (x: Int, y: Int)) -> Bool {
-        return isValidPosition(pos) && !hasObstacle(at: pos) && !isEmptyTile(position: pos)
+    private func isValidPositionForPlayer(_ position: Position) -> Bool {
+        return isValidPosition(position) &&
+               !hasObstacle(at: position) &&
+               !isEmptyTile(position: position)
     }
     
-    private func isValidPosition(_ pos: (x: Int, y: Int)) -> Bool {
-        return pos.x >= 0 && pos.x < gridWidth && pos.y >= 0 && pos.y < gridHeight
+    private func isValidPosition(_ position: Position) -> Bool {
+        return position.x >= 0 && position.x < gridWidth &&
+               position.y >= 0 && position.y < gridHeight
     }
     
-    private func hasObstacle(at position: (x: Int, y: Int)) -> Bool {
-        return obstaclePositions.contains { $0.x == position.x && $0.y == position.y }
+    private func hasObstacle(at position: Position) -> Bool {
+        return obstaclePositions.contains(position)
     }
     
-    private func isEmptyTile(position: (x: Int, y: Int)) -> Bool {
-        return emptyTilePositions.contains { $0.x == position.x && $0.y == position.y }
+    private func isEmptyTile(position: Position) -> Bool {
+        return emptyTilePositions.contains(position)
+    }
+    
+    // MARK: - Helper Methods
+    
+    func hasDecorativeElement(at position: Position) -> Bool {
+        return staticMap.hasDecorativeElement(at: position)
+    }
+    
+    func getDecorativeElement(at position: Position) -> GameElement? {
+        return staticMap.getDecorativeElement(at: position)
     }
 }
 
@@ -208,7 +211,7 @@ extension GameViewModel: CombatManagerDelegate {
                 
                 // Generate resource drops
                 let occupiedPositions = Set(enemies.map { $0.position })
-                let drops = resourceManager.generateDrops(
+                let _ = resourceManager.generateDrops(
                     for: defeatedEnemy,
                     gridSize: (width: gridWidth, height: gridHeight),
                     occupiedPositions: occupiedPositions

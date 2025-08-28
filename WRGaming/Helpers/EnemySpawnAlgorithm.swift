@@ -6,7 +6,8 @@ struct EnemySpawnData {
 }
 
 class EnemySpawnAlgorithm {
-    private let minimumDistanceFromPlayer: Int = 2 // Reduced from 3 for better spawning
+    private let minimumDistanceFromPlayer: Int = 2
+    private let minimumDistanceBetweenEnemies: Int = 2
     
     func generateEnemySpawns(
         gridSize: (width: Int, height: Int),
@@ -24,7 +25,6 @@ class EnemySpawnAlgorithm {
             emptyTiles: emptyTiles
         )
         
-        // Generate enemies based on wave configuration
         return spawnEnemiesFromConfig(waveConfig: waveConfig, validPositions: validPositions)
     }
     
@@ -85,45 +85,75 @@ class EnemySpawnAlgorithm {
             return false
         }
         
-        // Check if position has decorative elements
-        for element in decorativeElements {
-            if element.position == position {
-                return false
-            }
-        }
+        // Note: Decorative elements are passable, so enemies can spawn on them
+        // This is according to game design - decorative elements don't block movement or spawning
         
         return true
     }
     
     private func spawnEnemiesFromConfig(waveConfig: WaveConfiguration, validPositions: [Position]) -> [EnemySpawnData] {
         var spawns: [EnemySpawnData] = []
+        var usedPositions: Set<Position> = []
         let availablePositions = validPositions.shuffled()
         
         // Ensure we have enough positions for all enemies
         let totalEnemies = waveConfig.totalEnemies
         guard availablePositions.count >= totalEnemies else {
             print("Warning: Not enough valid spawn positions (\(availablePositions.count)) for \(totalEnemies) enemies")
-            // Spawn as many as possible
-            for (index, position) in availablePositions.enumerated() {
-                if index < waveConfig.enemyComposition.count {
-                    let enemyTypeCount = waveConfig.enemyComposition[index % waveConfig.enemyComposition.count]
+            
+            // Spawn as many as possible without distance restrictions
+            var positionIndex = 0
+            for enemyTypeCount in waveConfig.enemyComposition {
+                for _ in 0..<enemyTypeCount.count {
+                    guard positionIndex < availablePositions.count else { break }
+                    let position = availablePositions[positionIndex]
                     spawns.append(EnemySpawnData(type: enemyTypeCount.type, position: position))
+                    positionIndex += 1
                 }
             }
             return spawns
         }
         
-        // Spawn enemies according to wave configuration
-        var positionIndex = 0
+        // Spawn enemies according to wave configuration with distance restrictions
         for enemyTypeCount in waveConfig.enemyComposition {
             for _ in 0..<enemyTypeCount.count {
-                guard positionIndex < availablePositions.count else { break }
-                let position = availablePositions[positionIndex]
+                guard let position = findValidPositionWithDistanceCheck(
+                    availablePositions: availablePositions,
+                    usedPositions: usedPositions
+                ) else {
+                    print("Warning: Could not find valid position for enemy spawn")
+                    continue
+                }
+                
                 spawns.append(EnemySpawnData(type: enemyTypeCount.type, position: position))
-                positionIndex += 1
+                usedPositions.insert(position)
             }
         }
         
         return spawns
+    }
+    
+    private func findValidPositionWithDistanceCheck(
+        availablePositions: [Position],
+        usedPositions: Set<Position>
+    ) -> Position? {
+        // First try to find a position with minimum distance from other enemies
+        for position in availablePositions {
+            if usedPositions.isEmpty {
+                return position
+            }
+            
+            let hasValidDistance = usedPositions.allSatisfy { usedPosition in
+                let distance = abs(position.x - usedPosition.x) + abs(position.y - usedPosition.y)
+                return distance >= minimumDistanceBetweenEnemies
+            }
+            
+            if hasValidDistance {
+                return position
+            }
+        }
+        
+        // If no position satisfies distance requirements, use any available position
+        return availablePositions.first { !usedPositions.contains($0) }
     }
 }

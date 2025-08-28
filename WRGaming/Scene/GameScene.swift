@@ -10,7 +10,7 @@ class GameScene: SKScene {
         static let controlPanelWidthLandscape: CGFloat = 140
         
         enum NodeScale {
-            static let player: CGFloat = 0.5
+            static let player: CGFloat = 0.6
             static let obstacle: CGFloat = 0.6
         }
         
@@ -123,6 +123,7 @@ class GameScene: SKScene {
         obstacleNodes.removeAll()
         decorativeElementNodes.removeAll()
         enemyNodes.removeAll()
+        resourceNodes.removeAll()
         playerNode = nil
         
         setupScene()
@@ -192,8 +193,6 @@ class GameScene: SKScene {
         playerNode.texture = defaultTexture
     }
     
-
-    
     // MARK: - Private Methods - Setup
     
     private func setupScene() {
@@ -229,20 +228,20 @@ class GameScene: SKScene {
             for x in 0..<viewModel.gridWidth {
                 let position = positionFor(gridX: x, gridY: y)
                 
-                let isEmptyTile = viewModel.emptyTilePositions.contains { $0.x == x && $0.y == y }
+                let isEmptyTile = viewModel.emptyTilePositions.contains { Position(x: x, y: y) == $0 }
                 
                 if !isEmptyTile {
                     // Create semi-transparent grid cell
                     let gridCell = SKShapeNode(rect: CGRect(
-                        x: -cellSize/2, 
-                        y: -cellSize/2, 
-                        width: cellSize, 
+                        x: -cellSize/2,
+                        y: -cellSize/2,
+                        width: cellSize,
                         height: cellSize
                     ))
                     gridCell.strokeColor = .white
                     gridCell.fillColor = .clear
-                    gridCell.alpha = 0.3
-                    gridCell.lineWidth = 1.0
+                    gridCell.alpha = 0.1
+                    gridCell.lineWidth = 0.5
                     gridCell.position = position
                     gridCell.zPosition = Constants.ZPosition.boardBase
                     gridNode.addChild(gridCell)
@@ -265,7 +264,7 @@ class GameScene: SKScene {
     
     private func setupPlayer() {
         let size = CGSize(width: cellSize * Constants.NodeScale.player,
-                          height: cellSize * Constants.NodeScale.player * 1.6)
+                          height: cellSize * Constants.NodeScale.player * 1.5)
         
         // Use hero1 as the default texture for the player
         let texture = SKTexture(imageNamed: ImageNames.hero1.rawValue)
@@ -278,8 +277,15 @@ class GameScene: SKScene {
     }
     
     private func setupDecorativeElements() {
+        // Clear existing decorative elements
+        for node in decorativeElementNodes {
+            node.removeFromParent()
+        }
+        decorativeElementNodes.removeAll()
+        
+        // Add decorative elements from static map configuration
         for element in viewModel.decorativeElements {
-            let texture = SKTexture(imageNamed: element.imageName)
+            let texture = SKTexture(imageNamed: element.imageResource.rawValue)
             let elementSize = CGSize(
                 width: cellSize * element.sizeScale.width,
                 height: cellSize * element.sizeScale.height
@@ -294,6 +300,13 @@ class GameScene: SKScene {
     }
     
     private func setupEnemies() {
+        // Clear existing enemy nodes
+        for (_, enemyNode) in enemyNodes {
+            enemyNode.removeFromParent()
+        }
+        enemyNodes.removeAll()
+        
+        // Add enemy nodes
         for enemy in viewModel.enemies {
             let enemyNode = EnemyNode(enemy: enemy, cellSize: cellSize)
             enemyNode.position = objectPositionFor(gridX: enemy.position.x, gridY: enemy.position.y)
@@ -326,7 +339,11 @@ class GameScene: SKScene {
         }
     }
     
-
+    // MARK: - Wave Transition
+    
+    func updateBackgroundForWave() {
+        backgroundController?.updateBackground(to: viewModel.getCurrentFieldType(), size: size, animated: true)
+    }
     
     // MARK: - Private Methods - Position Calculation
     
@@ -342,8 +359,6 @@ class GameScene: SKScene {
         return CGPoint(x: basePosition.x, y: basePosition.y + cellSize / 2)
     }
     
-
-    
     // MARK: - Touch Handling & Gesture Detection
     
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -358,7 +373,6 @@ class GameScene: SKScene {
               let startTime = touchStartTime else { return }
         
         let endPoint = touch.location(in: self)
-//        let duration = touch.timestamp - startTime
         let _ = touch.timestamp - startTime
         
         // Reset touch tracking
