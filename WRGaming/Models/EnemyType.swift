@@ -71,6 +71,19 @@ enum EnemyType: String, CaseIterable {
         }
     }
     
+    var sizeScale: (width: CGFloat, height: CGFloat) {
+        switch self {
+        case .spitter:
+            return (width: 0.7, height: 0.6)
+        case .runner:
+            return (width: 0.6, height: 0.7)
+        case .bloater:
+            return (width: 0.8, height: 0.8)
+        case .berserker:
+            return (width: 0.7, height: 0.7)
+        }
+    }
+    
     var displayName: String {
         switch self {
         case .spitter: return "Spitter"

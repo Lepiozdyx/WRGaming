@@ -9,10 +9,9 @@ class EnemyNode: SKNode {
     
     // Constants for enemy appearance
     private enum Constants {
-        static let enemyScale: CGFloat = 0.5
         static let healthBarOffset: CGFloat = 30 // Pixels above enemy sprite
         static let animationKey = "idleAnimation"
-        static let animationTimePerFrame: TimeInterval = 0.15
+        static let animationTimePerFrame: TimeInterval = 0.3
     }
     
     init(enemy: Enemy, cellSize: CGFloat) {
@@ -22,7 +21,14 @@ class EnemyNode: SKNode {
         // Create sprite node with first texture
         let firstTexture = SKTexture(imageNamed: enemy.type.textures[0].rawValue)
         self.spriteNode = SKSpriteNode(texture: firstTexture)
-        spriteNode.scale(to: CGSize(width: cellSize * Constants.enemyScale, height: cellSize * Constants.enemyScale))
+        
+        // Use individual size scale from enemy type
+        let enemySizeScale = enemy.type.sizeScale
+        let scaledSize = CGSize(
+            width: cellSize * enemySizeScale.width,
+            height: cellSize * enemySizeScale.height
+        )
+        spriteNode.scale(to: scaledSize)
         
         // Create health bar
         let healthBarWidth = cellSize * 0.8
