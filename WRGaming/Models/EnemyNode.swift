@@ -92,9 +92,9 @@ class EnemyNode: SKNode {
         stopIdleAnimation()
         
         // Start subtle combat pulse animation
-        let scaleUp = SKAction.scale(to: 1.05, duration: 0.3)
-        let scaleDown = SKAction.scale(to: 1.0, duration: 0.3)
-        let combatPulse = SKAction.sequence([scaleUp, scaleDown])
+        let fadeUp = SKAction.fadeAlpha(by: 1, duration: 0.5)
+        let fadeDown = SKAction.fadeAlpha(by: -1, duration: 0.5)
+        let combatPulse = SKAction.sequence([fadeUp, fadeDown])
         let repeatCombat = SKAction.repeatForever(combatPulse)
         
         spriteNode.run(repeatCombat, withKey: Constants.combatAnimationKey)
