@@ -25,17 +25,10 @@ struct ResourceDrop: Identifiable {
     let position: Position
     let value: Int
     
-    init(type: ResourceType, at position: Position) {
+    init(type: ResourceType, at position: Position, value: Int) {
         self.type = type
         self.position = position
-        
-        // Set value based on type
-        switch type {
-        case .coin:
-            self.value = Int.random(in: 5...15)
-        case .gem:
-            self.value = Int.random(in: 1...3)
-        }
+        self.value = value
     }
 }
 
@@ -53,30 +46,52 @@ class ResourceManager: ObservableObject {
     
     // MARK: - Drop Generation
     
-    func generateDrops(for defeatedEnemy: Enemy, 
+    func generateDrops(for defeatedEnemy: Enemy,
                       gridSize: (width: Int, height: Int),
                       occupiedPositions: Set<Position>) -> [ResourceDrop] {
         let enemyPosition = defeatedEnemy.position
-        let dropPositions = calculateDropPositions(around: enemyPosition, 
+        let dropPositions = calculateDropPositions(around: enemyPosition,
                                                    gridSize: gridSize,
                                                    occupiedPositions: occupiedPositions)
         
         var drops: [ResourceDrop] = []
         
-        // Generate coins (guaranteed)
-        let coinCount = Int.random(in: 2...4)
-        for i in 0..<min(coinCount, dropPositions.count) {
-            let coinDrop = ResourceDrop(type: .coin, at: dropPositions[i])
+        // Get exact drop amounts from enemy type according to Terms.txt
+        let coinAmount = defeatedEnemy.type.coinDrop
+        let gemAmount = defeatedEnemy.type.gemDrop
+        
+        // Generate coins (exact amount from enemy type)
+        for i in 0..<min(coinAmount, dropPositions.count) {
+            let coinDrop = ResourceDrop(type: .coin, at: dropPositions[i], value: 1)
             drops.append(coinDrop)
         }
         
-        // Generate gems (chance based)
-        if dropPositions.count > coinCount && Bool.random() {
-            let gemCount = Int.random(in: 1...2)
-            let startIndex = coinCount
-            for i in startIndex..<min(startIndex + gemCount, dropPositions.count) {
-                let gemDrop = ResourceDrop(type: .gem, at: dropPositions[i])
+        // Generate gems (exact amount from enemy type)
+        let startIndex = coinAmount
+        for i in startIndex..<min(startIndex + gemAmount, dropPositions.count) {
+            let gemDrop = ResourceDrop(type: .gem, at: dropPositions[i], value: 1)
+            drops.append(gemDrop)
+        }
+        
+        // If we don't have enough positions, create resources with higher values
+        if dropPositions.count < (coinAmount + gemAmount) {
+            // Clear existing drops and create consolidated ones
+            drops.removeAll()
+            
+            if dropPositions.count >= 2 {
+                // Create one coin drop with total coin value
+                let coinDrop = ResourceDrop(type: .coin, at: dropPositions[0], value: coinAmount)
+                drops.append(coinDrop)
+                
+                // Create one gem drop with total gem value
+                let gemDrop = ResourceDrop(type: .gem, at: dropPositions[1], value: gemAmount)
                 drops.append(gemDrop)
+            } else if dropPositions.count == 1 {
+                // Create combined drop at enemy position - prioritize gems
+                let gemDrop = ResourceDrop(type: .gem, at: dropPositions[0], value: gemAmount)
+                drops.append(gemDrop)
+                // Add coins to total directly
+                totalCoins += coinAmount
             }
         }
         
@@ -89,7 +104,7 @@ class ResourceManager: ObservableObject {
         return drops
     }
     
-    private func calculateDropPositions(around centerPosition: Position, 
+    private func calculateDropPositions(around centerPosition: Position,
                                        gridSize: (width: Int, height: Int),
                                        occupiedPositions: Set<Position>) -> [Position] {
         var availablePositions: [Position] = []
@@ -126,8 +141,8 @@ class ResourceManager: ObservableObject {
             }
         }
         
-        // Shuffle and return up to 5 positions
-        return Array(availablePositions.shuffled().prefix(5))
+        // Shuffle and return positions
+        return availablePositions.shuffled()
     }
     
     // MARK: - Collection
@@ -139,7 +154,7 @@ class ResourceManager: ObservableObject {
         
         let collectedDrop = activeDrops.remove(at: index)
         
-        // Update totals
+        // Update totals immediately on current thread
         switch collectedDrop.type {
         case .coin:
             totalCoins += collectedDrop.value
@@ -147,7 +162,7 @@ class ResourceManager: ObservableObject {
             totalGems += collectedDrop.value
         }
         
-        // Notify delegate
+        // Notify delegate immediately
         delegate?.resourceCollected(collectedDrop)
         
         return collectedDrop

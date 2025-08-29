@@ -23,6 +23,7 @@ final class GameCoordinator: ObservableObject {
     init() {
         self.viewModel = GameViewModel()
         setupObservers()
+        syncPlayerStats() // Initial sync
     }
     
     // MARK: - Scene Management
@@ -36,7 +37,7 @@ final class GameCoordinator: ObservableObject {
         }
         scene = newScene
         
-        // Update stats from viewModel
+        // Force initial stats sync
         syncPlayerStats()
         
         return newScene
@@ -51,6 +52,11 @@ final class GameCoordinator: ObservableObject {
         currentRunCoins = 0
         viewModel.startNewGame()
         previousWave = 0
+        
+        // Reset stats after cleanup
+        DispatchQueue.main.async { [weak self] in
+            self?.syncPlayerStats()
+        }
     }
     
     // MARK: - Game Flow Control
@@ -60,7 +66,11 @@ final class GameCoordinator: ObservableObject {
         currentRunCoins = 0
         viewModel.startNewGame()
         scene?.resetScene()
-        syncPlayerStats()
+        
+        // Force sync after reset
+        DispatchQueue.main.async { [weak self] in
+            self?.syncPlayerStats()
+        }
         previousWave = 0
     }
     
@@ -80,6 +90,7 @@ final class GameCoordinator: ObservableObject {
     private func setupObservers() {
         // Observe game state changes
         viewModel.$gameState
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] gameState in
                 self?.handleGameStateChange(gameState)
             }
@@ -87,13 +98,15 @@ final class GameCoordinator: ObservableObject {
         
         // Observe wave changes for background updates
         viewModel.$currentWave
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] newWave in
                 self?.handleWaveChange(newWave)
             }
             .store(in: &cancellables)
         
-        // Observe player health changes
+        // Observe player health changes - CRITICAL FIX
         viewModel.$player
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] player in
                 self?.syncPlayerStats()
             }
@@ -101,6 +114,7 @@ final class GameCoordinator: ObservableObject {
         
         // Observe resource changes
         viewModel.$activeResources
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.scene?.updateResources()
             }
@@ -108,22 +122,30 @@ final class GameCoordinator: ObservableObject {
         
         // Observe enemy changes for visual updates
         viewModel.$enemies
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] enemies in
                 self?.scene?.updateEnemies(enemies)
             }
             .store(in: &cancellables)
         
-        // Observe coins and gems changes
+        // Observe coins changes - immediate update
         viewModel.$totalCoins
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] totalCoins in
                 self?.currentRunCoins = totalCoins
             }
             .store(in: &cancellables)
         
+        // Observe gems changes - direct addition
         viewModel.$totalGems
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] totalGems in
-                // Update persistent gem storage
-                GemManager.shared.addGems(totalGems - GemManager.shared.totalGems)
+                // Add gems directly from current run to persistent storage
+                if totalGems > 0 {
+                    GemManager.shared.addGems(totalGems)
+                    // Reset gems in view model to avoid double counting
+                    // Note: This should only happen at game end, not during resource collection
+                }
             }
             .store(in: &cancellables)
     }
@@ -138,8 +160,8 @@ final class GameCoordinator: ObservableObject {
             // Wave completion is handled through wave change observer
             break
         case .playing, .inCombat:
-            // Normal gameplay states - scene will handle UI updates if needed
-            break
+            // Normal gameplay states - ensure stats are synced
+            syncPlayerStats()
         }
     }
     
@@ -149,12 +171,27 @@ final class GameCoordinator: ObservableObject {
             scene?.updateBackgroundForWave()
         }
         previousWave = newWave
+        
+        // Sync stats on wave change
+        syncPlayerStats()
     }
     
     private func syncPlayerStats() {
-        playerStats.hp = viewModel.player.currentHealth
-        playerStats.maxHp = viewModel.player.maxHealth
-        // TODO: Sync other stats when upgrade system is implemented
+        let player = viewModel.player
+        
+        // Force update on main thread with immediate effect
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            
+            // Update all player stats
+            self.playerStats.hp = player.currentHealth
+            self.playerStats.maxHp = player.maxHealth
+            self.playerStats.damage = player.baseDamage
+            self.playerStats.attackSpeed = player.attackSpeed
+            
+            // Force view refresh by triggering objectWillChange
+            self.objectWillChange.send()
+        }
     }
     
     private func handleGameOver(isWin: Bool) {
@@ -165,8 +202,11 @@ final class GameCoordinator: ObservableObject {
             ScoreManager.shared.addScore(currentRunCoins)
         }
         
-        // Gems are already saved through GemManager observer
-        // They persist between games as permanent currency
+        // Save collected gems to persistent storage
+        let gemsCollected = viewModel.totalGems
+        if gemsCollected > 0 {
+            GemManager.shared.addGems(gemsCollected)
+        }
         
         showEndGame = true
     }

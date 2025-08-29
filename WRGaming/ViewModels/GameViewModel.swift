@@ -88,6 +88,10 @@ class GameViewModel: ObservableObject {
         resourceManager.resetResources()
         combatManager.endCombat() // Ensure combat is ended
         
+        // Reset totals
+        totalCoins = 0
+        totalGems = 0
+        
         // Start first wave
         startWave(1)
     }
@@ -257,13 +261,8 @@ extension GameViewModel: CombatManagerDelegate {
     }
     
     func playerDidTakeDamage(newHealth: Int) {
+        // Update player health immediately
         player.currentHealth = newHealth
-    }
-    
-    func enemyDidTakeDamage(enemy: Enemy, newHealth: Int) {
-        if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
-            enemies[index].currentHealth = newHealth
-        }
     }
 }
 

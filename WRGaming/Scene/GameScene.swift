@@ -163,23 +163,28 @@ class GameScene: SKScene {
         playerNode.run(SKAction.sequence([moveAction, updateZAction, stopAnimationAction]))
     }
     
-    // MARK: - Enemy Management
+    // MARK: - Enemy Management - FIXED
     
     func updateEnemies(_ enemies: [Enemy]) {
-        // Remove nodes for enemies that no longer exist or are dead
+        // Update existing enemies and remove dead ones
         var nodesToRemove: [UUID] = []
+        
         for (enemyId, enemyNode) in enemyNodes {
-            if let enemy = enemies.first(where: { $0.id == enemyId }) {
-                if enemy.isDead {
-                    // Enemy is dead, remove its node
-                    enemyNode.removeFromParent()
+            if let updatedEnemy = enemies.first(where: { $0.id == enemyId }) {
+                if updatedEnemy.isDead {
+                    // Enemy is dead, remove its node with fade animation
+                    let fadeAction = SKAction.fadeOut(withDuration: 0.5)
+                    let removeAction = SKAction.run {
+                        enemyNode.removeFromParent()
+                    }
+                    enemyNode.run(SKAction.sequence([fadeAction, removeAction]))
                     nodesToRemove.append(enemyId)
                 } else {
-                    // Update combat state for existing enemy
-                    enemyNode.updateForCombatState()
+                    // Update existing enemy data - this will handle health, combat state, etc.
+                    enemyNode.updateEnemy(updatedEnemy)
                 }
             } else {
-                // Enemy no longer exists in the model
+                // Enemy no longer exists in the model, remove immediately
                 enemyNode.removeFromParent()
                 nodesToRemove.append(enemyId)
             }

@@ -5,7 +5,6 @@ protocol CombatManagerDelegate: AnyObject {
     func combatWillStart(enemy: Enemy)
     func combatDidEnd(enemy: Enemy, isEnemyDefeated: Bool, isPlayerDefeated: Bool)
     func playerDidTakeDamage(newHealth: Int)
-    func enemyDidTakeDamage(enemy: Enemy, newHealth: Int)
 }
 
 class CombatManager: ObservableObject {
@@ -15,10 +14,9 @@ class CombatManager: ObservableObject {
     @Published private(set) var currentCombatEnemy: Enemy?
     
     private var combatTimer: Timer?
-    private let combatInterval: TimeInterval = 1.0 // 1 attack per second
     
-    // Player stats (will be enhanced with upgrade system later)
-    private let playerBaseDamage: Int = 20
+    // Player stats - simplified: hp 100, dmg 10, attack speed 1 атака/сек
+    private let playerBaseDamage: Int = 10
     
     // MARK: - Combat Control
     
@@ -30,8 +28,16 @@ class CombatManager: ObservableObject {
         
         delegate?.combatWillStart(enemy: enemy)
         
-        // Start combat timer for damage exchange
-        startCombatTimer(player: player, enemy: enemy)
+        // Calculate combat duration based on enemy health and player damage
+        let combatDuration = calculateCombatDuration(enemyHealth: enemy.maxHealth, playerDamage: playerBaseDamage)
+        
+        // Calculate if player survives the combat
+        let playerSurvives = willPlayerSurvive(playerHealth: player.currentHealth,
+                                             enemyDamage: enemy.type.damage,
+                                             combatDuration: combatDuration)
+        
+        // Start combat timer
+        startCombatTimer(player: player, enemy: enemy, duration: combatDuration, playerSurvives: playerSurvives)
     }
     
     func endCombat() {
@@ -40,9 +46,9 @@ class CombatManager: ObservableObject {
         stopCombatTimer()
     }
     
-    private func startCombatTimer(player: Player, enemy: Enemy) {
-        combatTimer = Timer.scheduledTimer(withTimeInterval: combatInterval, repeats: true) { [weak self] _ in
-            self?.processCombatRound(player: player, enemy: enemy)
+    private func startCombatTimer(player: Player, enemy: Enemy, duration: TimeInterval, playerSurvives: Bool) {
+        combatTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
+            self?.completeCombat(player: player, enemy: enemy, playerSurvives: playerSurvives)
         }
     }
     
@@ -53,53 +59,56 @@ class CombatManager: ObservableObject {
     
     // MARK: - Combat Logic
     
-    private func processCombatRound(player: Player, enemy: Enemy) {
-        guard var mutableEnemy = currentCombatEnemy else {
+    private func calculateCombatDuration(enemyHealth: Int, playerDamage: Int) -> TimeInterval {
+        // Combat duration = enemy health / player damage (in seconds)
+        // Each attack deals damage every second
+        let attacksNeeded = Double(enemyHealth) / Double(playerDamage)
+        return ceil(attacksNeeded) // Round up to ensure enemy dies
+    }
+    
+    private func willPlayerSurvive(playerHealth: Int, enemyDamage: Int, combatDuration: TimeInterval) -> Bool {
+        // Calculate total damage player will receive during combat
+        let attacksFromEnemy = Int(ceil(combatDuration)) // Enemy attacks each second
+        let totalDamageToPlayer = attacksFromEnemy * enemyDamage
+        
+        return playerHealth > totalDamageToPlayer
+    }
+    
+    private func completeCombat(player: Player, enemy: Enemy, playerSurvives: Bool) {
+        guard let mutableEnemy = currentCombatEnemy else {
             endCombat()
             return
         }
         
-        // Player attacks enemy first
-        let damageToEnemy = calculateDamageToEnemy(playerDamage: playerBaseDamage)
-        mutableEnemy.takeDamage(amount: damageToEnemy)
-        currentCombatEnemy = mutableEnemy
+        endCombat()
         
-        delegate?.enemyDidTakeDamage(enemy: mutableEnemy, newHealth: mutableEnemy.currentHealth)
-        
-        // Check if enemy is defeated
-        if mutableEnemy.isDead {
-            endCombat()
+        if playerSurvives {
+            // Player wins - enemy is defeated
             delegate?.combatDidEnd(enemy: mutableEnemy, isEnemyDefeated: true, isPlayerDefeated: false)
-            return
-        }
-        
-        // Enemy attacks player if still alive
-        let damageToPlayer = calculateDamageToPlayer(enemyDamage: mutableEnemy.type.damage)
-        let newPlayerHealth = max(0, player.currentHealth - damageToPlayer)
-        
-        // Update player health through delegate
-        delegate?.playerDidTakeDamage(newHealth: newPlayerHealth)
-        
-        // Check if player is defeated
-        if newPlayerHealth <= 0 {
-            endCombat()
-            delegate?.combatDidEnd(enemy: mutableEnemy, isEnemyDefeated: false, isPlayerDefeated: true)
-            return
+        } else {
+            // Player loses - calculate final player health and update
+            let finalPlayerHealth = calculateFinalPlayerHealth(
+                initialHealth: player.currentHealth,
+                enemyDamage: enemy.type.damage,
+                combatDuration: calculateCombatDuration(enemyHealth: enemy.maxHealth, playerDamage: playerBaseDamage)
+            )
+            
+            // Update player health immediately
+            delegate?.playerDidTakeDamage(newHealth: finalPlayerHealth)
+            
+            if finalPlayerHealth <= 0 {
+                delegate?.combatDidEnd(enemy: mutableEnemy, isEnemyDefeated: false, isPlayerDefeated: true)
+            } else {
+                // Player survived but took damage, enemy still defeated
+                delegate?.combatDidEnd(enemy: mutableEnemy, isEnemyDefeated: true, isPlayerDefeated: false)
+            }
         }
     }
     
-    private func calculateDamageToEnemy(playerDamage: Int) -> Int {
-        // Apply some randomness to damage (±20%)
-        let randomMultiplier = Double.random(in: 0.8...1.2)
-        let damage = max(1, Int(Double(playerDamage) * randomMultiplier))
-        return damage
-    }
-    
-    private func calculateDamageToPlayer(enemyDamage: Int) -> Int {
-        // Apply some randomness to damage (±20%)
-        let randomMultiplier = Double.random(in: 0.8...1.2)
-        let damage = max(1, Int(Double(enemyDamage) * randomMultiplier))
-        return damage
+    private func calculateFinalPlayerHealth(initialHealth: Int, enemyDamage: Int, combatDuration: TimeInterval) -> Int {
+        let attacksFromEnemy = Int(ceil(combatDuration))
+        let totalDamageToPlayer = attacksFromEnemy * enemyDamage
+        return max(0, initialHealth - totalDamageToPlayer)
     }
     
     // MARK: - Combat State Queries
@@ -136,8 +145,8 @@ struct Player {
     var currentHealth: Int
     let maxHealth: Int
     
-    // Combat stats (will be enhanced with upgrade system)
-    var baseDamage: Int = 20
+    // Combat stats - simplified: hp 100, dmg 10, attack speed 1 атака/сек
+    var baseDamage: Int = 10
     var attackSpeed: Double = 1.0 // attacks per second
     var armor: Int = 0 // damage reduction
     

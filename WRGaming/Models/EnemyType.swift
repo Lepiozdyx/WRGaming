@@ -42,24 +42,24 @@ enum EnemyType: String, CaseIterable {
     
     var health: Int {
         switch self {
-        case .spitter: return 30
-        case .runner: return 20
-        case .bloater: return 80
-        case .berserker: return 60
+        case .spitter: return 20
+        case .runner: return 30
+        case .bloater: return 40
+        case .berserker: return 50
         }
     }
     
     var damage: Int {
         switch self {
-        case .spitter: return 8
-        case .runner: return 12
-        case .bloater: return 15
+        case .spitter: return 10
+        case .runner: return 10
+        case .bloater: return 20
         case .berserker: return 25
         }
     }
     
     var attackSpeed: TimeInterval {
-        return 1.0 // 1 attack per second for all types
+        return 1.0
     }
     
     var textures: [ImageNames] {
@@ -90,6 +90,24 @@ enum EnemyType: String, CaseIterable {
         case .runner: return "Runner"
         case .bloater: return "Bloater"
         case .berserker: return "Berserker"
+        }
+    }
+    
+    var coinDrop: Int {
+        switch self {
+        case .spitter: return 1
+        case .runner: return 2
+        case .bloater: return 3
+        case .berserker: return 4
+        }
+    }
+    
+    var gemDrop: Int {
+        switch self {
+        case .spitter: return 1
+        case .runner: return 2
+        case .bloater: return 3
+        case .berserker: return 4  
         }
     }
 }

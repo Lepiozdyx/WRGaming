@@ -1,17 +1,16 @@
 import SpriteKit
 
 class EnemyNode: SKNode {
-    let enemy: Enemy
+    private(set) var enemy: Enemy
     let spriteNode: SKSpriteNode
-    let healthBarNode: EnemyHealthBar
     
     private let cellSize: CGFloat
     
     // Constants for enemy appearance
     private enum Constants {
-        static let healthBarOffset: CGFloat = 30 // Pixels above enemy sprite
         static let animationKey = "idleAnimation"
         static let animationTimePerFrame: TimeInterval = 0.3
+        static let combatAnimationKey = "combatAnimation"
     }
     
     init(enemy: Enemy, cellSize: CGFloat) {
@@ -30,11 +29,6 @@ class EnemyNode: SKNode {
         )
         spriteNode.scale(to: scaledSize)
         
-        // Create health bar
-        let healthBarWidth = cellSize * 0.8
-        self.healthBarNode = EnemyHealthBar(width: healthBarWidth)
-        healthBarNode.position = CGPoint(x: 0, y: Constants.healthBarOffset)
-        
         super.init()
         
         setupNode()
@@ -48,11 +42,24 @@ class EnemyNode: SKNode {
         // Add sprite node
         addChild(spriteNode)
         
-        // Add health bar (initially hidden)
-        addChild(healthBarNode)
-        
         // Start idle animation
         startIdleAnimation()
+    }
+    
+    // MARK: - Enemy Data Updates
+    
+    func updateEnemy(_ newEnemy: Enemy) {
+        let oldCombatState = enemy.isInCombat
+        
+        enemy = newEnemy
+        
+        // Update combat state if changed
+        if oldCombatState != enemy.isInCombat {
+            updateForCombatState()
+        }
+        
+        // Update death state
+        updateForDeathState()
     }
     
     // MARK: - Animation Methods
@@ -80,42 +87,50 @@ class EnemyNode: SKNode {
         spriteNode.texture = defaultTexture
     }
     
-    // MARK: - Health Bar Methods
-    
-    func showHealthBar() {
-        healthBarNode.show()
-//        updateHealthBar()
+    func startCombatAnimation() {
+        // Stop idle animation
+        stopIdleAnimation()
+        
+        // Start subtle combat pulse animation
+        let scaleUp = SKAction.scale(to: 1.05, duration: 0.3)
+        let scaleDown = SKAction.scale(to: 1.0, duration: 0.3)
+        let combatPulse = SKAction.sequence([scaleUp, scaleDown])
+        let repeatCombat = SKAction.repeatForever(combatPulse)
+        
+        spriteNode.run(repeatCombat, withKey: Constants.combatAnimationKey)
     }
     
-    func hideHealthBar() {
-        healthBarNode.hide()
+    func stopCombatAnimation() {
+        spriteNode.removeAction(forKey: Constants.combatAnimationKey)
+        
+        // Reset scale
+        let resetScale = SKAction.scale(to: 1.0, duration: 0.2)
+        spriteNode.run(resetScale)
+        
+        // Return to idle animation
+        startIdleAnimation()
     }
-    
-//    func updateHealthBar() {
-//        healthBarNode.updateHealth(current: enemy.currentHealth, max: enemy.maxHealth)
-//    }
     
     // MARK: - State Updates
     
     func updateForCombatState() {
         if enemy.isInCombat {
-            showHealthBar()
+            startCombatAnimation()
         } else {
-            hideHealthBar()
+            stopCombatAnimation()
         }
     }
     
     func updateForDeathState() {
         if enemy.isDead {
             stopIdleAnimation()
+            spriteNode.removeAction(forKey: Constants.combatAnimationKey)
             
             // Fade out animation
             let fadeAction = SKAction.fadeAlpha(to: 0.3, duration: 0.5)
             spriteNode.run(fadeAction)
-            
-            hideHealthBar()
         } else {
-            // Reset appearance if enemy is revived
+            // Reset appearance if enemy is revived (shouldn't happen normally)
             let fadeAction = SKAction.fadeAlpha(to: 1.0, duration: 0.5)
             spriteNode.run(fadeAction)
             startIdleAnimation()
