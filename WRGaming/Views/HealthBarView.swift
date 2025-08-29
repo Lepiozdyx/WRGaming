@@ -20,27 +20,38 @@ struct HealthBarView: View {
         }
     }
     
+    // Constants for health bar dimensions
+    private let frameWidth: CGFloat = 250
+    private let frameHeight: CGFloat = 20
+    private let fillMaxWidth: CGFloat = 242
+    private let fillHeight: CGFloat = 13
+    private let fillPadding: CGFloat = 4
+    
     var body: some View {
         VStack(spacing: 0) {
-            // Background
-            Image(.hpFrame)
-                .resizable()
-                .frame(width: 350, height: 25)
-                .background(alignment: .leading) {
-                    // Health bar fill
-                    Rectangle()
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.white, healthColor]),
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
+            // Health bar with frame and fill
+            ZStack(alignment: .leading) {
+                // Background frame
+                Image(.hpFrame)
+                    .resizable()
+                    .frame(width: frameWidth, height: frameHeight)
+                
+                // Health bar fill that changes width based on health percentage
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            gradient: Gradient(colors: [.white, healthColor]),
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
-                        // TODO: make the width of the health bar dependent on the current health level
-                        .frame(width: 340, height: 17)
-                        .animation(.easeInOut(duration: 0.3), value: healthPercentage)
-                        .padding(.horizontal, 5)
-                }
+                    )
+                    .frame(
+                        width: fillMaxWidth * healthPercentage,
+                        height: fillHeight
+                    )
+                    .padding(.leading, fillPadding)
+                    .animation(.easeInOut(duration: 0.3), value: healthPercentage)
+            }
             
             // Health text overlay
             Text("\(current) hp")

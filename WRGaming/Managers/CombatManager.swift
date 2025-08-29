@@ -17,8 +17,8 @@ class CombatManager: ObservableObject {
     private var combatTimer: Timer?
     private let combatInterval: TimeInterval = 1.0 // 1 attack per second
     
-    // Player stats
-    private let playerDamage: Int = 20
+    // Player stats (will be enhanced with upgrade system later)
+    private let playerBaseDamage: Int = 20
     
     // MARK: - Combat Control
     
@@ -37,7 +37,6 @@ class CombatManager: ObservableObject {
     func endCombat() {
         isInCombat = false
         currentCombatEnemy = nil
-        
         stopCombatTimer()
     }
     
@@ -60,8 +59,8 @@ class CombatManager: ObservableObject {
             return
         }
         
-        // Player attacks enemy
-        let damageToEnemy = calculateDamage(attacker: playerDamage, defender: mutableEnemy.type.health)
+        // Player attacks enemy first
+        let damageToEnemy = calculateDamageToEnemy(playerDamage: playerBaseDamage)
         mutableEnemy.takeDamage(amount: damageToEnemy)
         currentCombatEnemy = mutableEnemy
         
@@ -74,8 +73,8 @@ class CombatManager: ObservableObject {
             return
         }
         
-        // Enemy attacks player
-        let damageToPlayer = calculateDamage(attacker: mutableEnemy.type.damage, defender: player.maxHealth)
+        // Enemy attacks player if still alive
+        let damageToPlayer = calculateDamageToPlayer(enemyDamage: mutableEnemy.type.damage)
         let newPlayerHealth = max(0, player.currentHealth - damageToPlayer)
         
         // Update player health through delegate
@@ -89,14 +88,21 @@ class CombatManager: ObservableObject {
         }
     }
     
-    private func calculateDamage(attacker damage: Int, defender maxHealth: Int) -> Int {
-        // Simple damage calculation with some randomness
-        let baseDamage = damage
-        let randomMultiplier = Double.random(in: 0.8...1.2) // ±20% variance
-        return max(1, Int(Double(baseDamage) * randomMultiplier))
+    private func calculateDamageToEnemy(playerDamage: Int) -> Int {
+        // Apply some randomness to damage (±20%)
+        let randomMultiplier = Double.random(in: 0.8...1.2)
+        let damage = max(1, Int(Double(playerDamage) * randomMultiplier))
+        return damage
     }
     
-    // MARK: - Combat State
+    private func calculateDamageToPlayer(enemyDamage: Int) -> Int {
+        // Apply some randomness to damage (±20%)
+        let randomMultiplier = Double.random(in: 0.8...1.2)
+        let damage = max(1, Int(Double(enemyDamage) * randomMultiplier))
+        return damage
+    }
+    
+    // MARK: - Combat State Queries
     
     func isCombatActive() -> Bool {
         return isInCombat
@@ -104,6 +110,17 @@ class CombatManager: ObservableObject {
     
     func getCurrentCombatEnemy() -> Enemy? {
         return currentCombatEnemy
+    }
+    
+    // MARK: - Ultimate Ability (Future Feature)
+    
+    func executeUltimate(againstEnemies enemies: [Enemy]) {
+        // TODO: Implement ultimate ability that defeats all current enemies
+        // This will be called from GameViewModel when ultimate button is pressed
+        // For now, just end current combat if active
+        if isInCombat {
+            endCombat()
+        }
     }
     
     // MARK: - Cleanup
@@ -119,13 +136,19 @@ struct Player {
     var currentHealth: Int
     let maxHealth: Int
     
+    // Combat stats (will be enhanced with upgrade system)
+    var baseDamage: Int = 20
+    var attackSpeed: Double = 1.0 // attacks per second
+    var armor: Int = 0 // damage reduction
+    
     init(maxHealth: Int = 100) {
         self.maxHealth = maxHealth
         self.currentHealth = maxHealth
     }
     
     mutating func takeDamage(amount: Int) {
-        currentHealth = max(0, currentHealth - amount)
+        let actualDamage = max(1, amount - armor) // Armor reduces damage but minimum 1
+        currentHealth = max(0, currentHealth - actualDamage)
     }
     
     mutating func heal(amount: Int) {
@@ -142,5 +165,21 @@ struct Player {
     
     var healthPercentage: Float {
         return Float(currentHealth) / Float(maxHealth)
+    }
+    
+    // Upgrade system methods (for future implementation)
+    mutating func upgradeDamage(by amount: Int) {
+        baseDamage += amount
+    }
+    
+    mutating func upgradeArmor(by amount: Int) {
+        armor += amount
+    }
+    
+    mutating func upgradeMaxHealth(by amount: Int) {
+        let oldMax = maxHealth
+        let newMax = maxHealth + amount
+        // Increase current health proportionally
+        currentHealth = Int((Float(currentHealth) / Float(oldMax)) * Float(newMax))
     }
 }

@@ -86,6 +86,7 @@ class GameViewModel: ObservableObject {
         
         waveManager.resetWaves()
         resourceManager.resetResources()
+        combatManager.endCombat() // Ensure combat is ended
         
         // Start first wave
         startWave(1)
@@ -115,6 +116,11 @@ class GameViewModel: ObservableObject {
         let newEnemies = spawns.map { Enemy(type: $0.type, at: $0.position) }
         enemies = newEnemies
         enemyManager.enemies = newEnemies
+        
+        // Ensure game state is playing when wave starts
+        if gameState != .gameOver && gameState != .victory {
+            gameState = .playing
+        }
     }
     
     private func onWaveComplete() {
@@ -127,7 +133,6 @@ class GameViewModel: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
                 guard let self = self else { return }
                 self.startWave(self.currentWave + 1)
-                self.gameState = .playing
             }
         }
     }
@@ -136,7 +141,11 @@ class GameViewModel: ObservableObject {
     
     private func startCombatWithEnemy(_ enemy: Enemy) {
         guard gameState == .playing else { return }
+        
+        // Set combat state immediately to block player movement
         gameState = .inCombat
+        
+        // Start combat through combat manager
         combatManager.startCombat(player: player, enemy: enemy)
     }
     
@@ -199,12 +208,16 @@ class GameViewModel: ObservableObject {
 
 extension GameViewModel: CombatManagerDelegate {
     func combatWillStart(enemy: Enemy) {
-        // Combat UI will be handled by GameScene
+        // Update enemy state in our array
+        if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
+            enemies[index].startCombat()
+        }
     }
     
     func combatDidEnd(enemy: Enemy, isEnemyDefeated: Bool, isPlayerDefeated: Bool) {
+        // Handle combat results
         if isEnemyDefeated {
-            // Remove enemy and spawn resources
+            // Remove defeated enemy and spawn resources
             if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
                 let defeatedEnemy = enemies[index]
                 enemies.remove(at: index)
@@ -222,14 +235,24 @@ extension GameViewModel: CombatManagerDelegate {
                 waveManager.enemyDefeated()
                 if waveManager.checkWaveCompletion() {
                     onWaveComplete()
+                    return // Exit early as onWaveComplete handles state transition
                 }
             }
+            
+            // Return to playing state after successful combat
+            gameState = .playing
+            
         } else if isPlayerDefeated {
+            // Game over
             gameState = .gameOver
+        } else {
+            // Combat ended for other reason (shouldn't happen normally)
+            gameState = .playing
         }
         
-        if gameState != .inCombat {
-            gameState = .playing
+        // Update enemy combat state
+        if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
+            enemies[index].endCombat()
         }
     }
     

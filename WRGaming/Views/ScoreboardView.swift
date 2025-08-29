@@ -2,13 +2,14 @@ import SwiftUI
 
 struct ScoreboardView: View {
     let value: Int
+    var icon: ImageResource = .coin
     
     var body: some View {
         Image(.scoreFrame)
             .resizable()
             .frame(width: 115, height: 45)
             .overlay(alignment: .leading) {
-                Image(.coin)
+                Image(icon)
                     .resizable()
                     .scaledToFit()
                     .frame(height: 25)

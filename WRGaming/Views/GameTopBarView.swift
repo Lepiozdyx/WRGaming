@@ -2,13 +2,13 @@ import SwiftUI
 
 struct GameTopBarView: View {
     @ObservedObject var playerStats: PlayerStats
-    @ObservedObject var scoreManager = ScoreManager.shared
+    let currentCoins: Int // Current run coins (reset after death)
     
     let onPauseAction: () -> Void
     
     var body: some View {
         HStack {
-            ScoreboardView(value: scoreManager.score)
+            ScoreboardView(value: currentCoins)
             
             Spacer()
             
@@ -32,6 +32,7 @@ struct GameTopBarView: View {
             stats.hp = 75
             return stats
         }(),
+        currentCoins: 25,
         onPauseAction: {}
     )
 }

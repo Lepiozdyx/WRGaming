@@ -17,6 +17,7 @@ struct GameView: View {
                     // Top Bar with game UI
                     GameTopBarView(
                         playerStats: coordinator.playerStats,
+                        currentCoins: coordinator.currentRunCoins,
                         onPauseAction: {
                             // TODO: Implement pause functionality
                         }

@@ -9,6 +9,7 @@ final class GameCoordinator: ObservableObject {
     @Published private(set) var showEndGame = false
     @Published private(set) var isVictory = false
     @Published var playerStats = PlayerStats()
+    @Published private(set) var currentRunCoins: Int = 0
     
     // MARK: - Private Properties
     
@@ -47,6 +48,7 @@ final class GameCoordinator: ObservableObject {
         scene = nil
         showEndGame = false
         isVictory = false
+        currentRunCoins = 0
         viewModel.startNewGame()
         previousWave = 0
     }
@@ -55,6 +57,7 @@ final class GameCoordinator: ObservableObject {
     
     func resetLevel() {
         showEndGame = false
+        currentRunCoins = 0
         viewModel.startNewGame()
         scene?.resetScene()
         syncPlayerStats()
@@ -102,6 +105,27 @@ final class GameCoordinator: ObservableObject {
                 self?.scene?.updateResources()
             }
             .store(in: &cancellables)
+        
+        // Observe enemy changes for visual updates
+        viewModel.$enemies
+            .sink { [weak self] enemies in
+                self?.scene?.updateEnemies(enemies)
+            }
+            .store(in: &cancellables)
+        
+        // Observe coins and gems changes
+        viewModel.$totalCoins
+            .sink { [weak self] totalCoins in
+                self?.currentRunCoins = totalCoins
+            }
+            .store(in: &cancellables)
+        
+        viewModel.$totalGems
+            .sink { [weak self] totalGems in
+                // Update persistent gem storage
+                GemManager.shared.addGems(totalGems - GemManager.shared.totalGems)
+            }
+            .store(in: &cancellables)
     }
     
     private func handleGameStateChange(_ gameState: GameState) {
@@ -114,7 +138,7 @@ final class GameCoordinator: ObservableObject {
             // Wave completion is handled through wave change observer
             break
         case .playing, .inCombat:
-            // Normal gameplay states
+            // Normal gameplay states - scene will handle UI updates if needed
             break
         }
     }
@@ -135,10 +159,15 @@ final class GameCoordinator: ObservableObject {
     
     private func handleGameOver(isWin: Bool) {
         isVictory = isWin
-        if isWin {
-            // Add score based on collected coins
-            ScoreManager.shared.addScore(viewModel.totalCoins)
+        
+        // Record final scores
+        if currentRunCoins > 0 {
+            ScoreManager.shared.addScore(currentRunCoins)
         }
+        
+        // Gems are already saved through GemManager observer
+        // They persist between games as permanent currency
+        
         showEndGame = true
     }
     

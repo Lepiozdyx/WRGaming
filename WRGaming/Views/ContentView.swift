@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     
-    @StateObject private var scoreManager = ScoreManager.shared
+    @StateObject private var gemManager = GemManager.shared
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var settings = SettingsManager.shared
     
@@ -13,7 +13,7 @@ struct ContentView: View {
                 
                 VStack {
                     HStack(alignment: .top) {
-                        ScoreboardView(value: scoreManager.score)
+                        ScoreboardView(value: gemManager.totalGems, icon: .gem3)
                         
                         Spacer()
                         

@@ -132,6 +132,9 @@ class GameScene: SKScene {
     }
     
     func movePlayer(direction: GameViewModel.Direction) {
+        // Block movement during combat
+        guard viewModel.gameState == .playing else { return }
+        
         viewModel.movePlayer(direction: direction)
         let newPosition = objectPositionFor(gridX: viewModel.playerPosition.x,
                                             gridY: viewModel.playerPosition.y)
@@ -158,11 +161,45 @@ class GameScene: SKScene {
         }
         
         playerNode.run(SKAction.sequence([moveAction, updateZAction, stopAnimationAction]))
+    }
+    
+    // MARK: - Enemy Management
+    
+    func updateEnemies(_ enemies: [Enemy]) {
+        // Remove nodes for enemies that no longer exist or are dead
+        var nodesToRemove: [UUID] = []
+        for (enemyId, enemyNode) in enemyNodes {
+            if let enemy = enemies.first(where: { $0.id == enemyId }) {
+                if enemy.isDead {
+                    // Enemy is dead, remove its node
+                    enemyNode.removeFromParent()
+                    nodesToRemove.append(enemyId)
+                } else {
+                    // Update combat state for existing enemy
+                    enemyNode.updateForCombatState()
+                }
+            } else {
+                // Enemy no longer exists in the model
+                enemyNode.removeFromParent()
+                nodesToRemove.append(enemyId)
+            }
+        }
         
-        // Check for adjacent enemies after movement
-        if let adjacentEnemy = viewModel.isAdjacentToEnemy(position: viewModel.playerPosition) {
-            // Let the viewModel handle combat initiation since it manages combat state
-            // The combat system is already handled through the viewModel's combat flow
+        // Remove references to deleted nodes
+        for enemyId in nodesToRemove {
+            enemyNodes.removeValue(forKey: enemyId)
+        }
+        
+        // Add nodes for new enemies that don't have visual representation
+        for enemy in enemies {
+            if !enemy.isDead && enemyNodes[enemy.id] == nil {
+                let enemyNode = EnemyNode(enemy: enemy, cellSize: cellSize)
+                enemyNode.position = objectPositionFor(gridX: enemy.position.x, gridY: enemy.position.y)
+                updateObjectZPosition(enemyNode.spriteNode, type: .enemy, row: enemy.position.y)
+                boardNode.addChild(enemyNode)
+                enemyNodes[enemy.id] = enemyNode
+                enemyNode.startIdleAnimation()
+            }
         }
     }
     
@@ -308,12 +345,14 @@ class GameScene: SKScene {
         
         // Add enemy nodes
         for enemy in viewModel.enemies {
-            let enemyNode = EnemyNode(enemy: enemy, cellSize: cellSize)
-            enemyNode.position = objectPositionFor(gridX: enemy.position.x, gridY: enemy.position.y)
-            updateObjectZPosition(enemyNode.spriteNode, type: .enemy, row: enemy.position.y)
-            boardNode.addChild(enemyNode)
-            enemyNodes[enemy.id] = enemyNode
-            enemyNode.startIdleAnimation()
+            if !enemy.isDead {
+                let enemyNode = EnemyNode(enemy: enemy, cellSize: cellSize)
+                enemyNode.position = objectPositionFor(gridX: enemy.position.x, gridY: enemy.position.y)
+                updateObjectZPosition(enemyNode.spriteNode, type: .enemy, row: enemy.position.y)
+                boardNode.addChild(enemyNode)
+                enemyNodes[enemy.id] = enemyNode
+                enemyNode.startIdleAnimation()
+            }
         }
     }
     
