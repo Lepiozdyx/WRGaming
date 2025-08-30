@@ -125,15 +125,6 @@ final class GameCoordinator: ObservableObject {
                 self?.currentRunCoins = totalCoins
             }
             .store(in: &cancellables)
-        
-        // Observe gems changes - save at game end
-        viewModel.$totalGems
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] totalGems in
-                // Gems are saved to persistent storage only at game end
-                // in handleGameOver method to avoid double counting
-            }
-            .store(in: &cancellables)
     }
     
     private func handleGameStateChange(_ gameState: GameState) {

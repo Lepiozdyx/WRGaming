@@ -1,10 +1,11 @@
 import SwiftUI
 
 struct GameTopBarView: View {
+    @Environment(\.dismiss) var dismiss
     let player: Player // Direct Player struct instead of PlayerStats class
     let currentCoins: Int // Current run coins (reset after death)
     
-    let onPauseAction: () -> Void
+    let cleanupAction: () -> Void
     
     var body: some View {
         HStack {
@@ -17,9 +18,10 @@ struct GameTopBarView: View {
             
             Spacer()
             
-            // Pause Button
-            Button(action: onPauseAction) {
-                CircleButtonView(name: .pause)
+            // Close Button
+            CloseButtonView {
+                cleanupAction()
+                dismiss()
             }
         }
     }
@@ -29,6 +31,6 @@ struct GameTopBarView: View {
     GameTopBarView(
         player: Player(maxHealth: 100), // Create Player with partial health for preview
         currentCoins: 25,
-        onPauseAction: {}
+        cleanupAction: {}
     )
 }

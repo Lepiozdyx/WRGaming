@@ -18,22 +18,12 @@ struct GameView: View {
                     GameTopBarView(
                         player: coordinator.player, // Direct access to Player struct
                         currentCoins: coordinator.currentRunCoins,
-                        onPauseAction: {
-                            // TODO: Implement pause functionality
+                        cleanupAction: {
+                            coordinator.cleanup()
                         }
                     )
                     
                     Spacer()
-                    
-                    // TODO: Delete button after implement pause functionality
-                    HStack {
-                        Spacer()
-                        
-                        CloseButtonView {
-                            coordinator.cleanup()
-                            dismiss()
-                        }
-                    }
                 }
                 .padding()
             }

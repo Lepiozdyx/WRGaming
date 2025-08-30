@@ -80,7 +80,7 @@ class GameViewModel: ObservableObject {
     
     func startNewGame() {
         // Reset all systems
-        var newPlayer = Player()
+        let newPlayer = Player()
         player = newPlayer
         gameState = .playing
         playerPosition = staticMap.playerStartPosition
