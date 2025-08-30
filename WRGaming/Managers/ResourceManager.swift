@@ -41,8 +41,10 @@ class ResourceManager: ObservableObject {
     weak var delegate: ResourceManagerDelegate?
     
     @Published private(set) var activeDrops: [ResourceDrop] = []
-    @Published private(set) var totalCoins: Int = 0
-    @Published private(set) var totalGems: Int = 0
+    
+    // Session totals - only for current game run, reset on game restart
+    @Published private(set) var sessionCoins: Int = 0
+    @Published private(set) var sessionGems: Int = 0
     
     // MARK: - Drop Generation
     
@@ -60,24 +62,22 @@ class ResourceManager: ObservableObject {
         let coinAmount = defeatedEnemy.type.coinDrop
         let gemAmount = defeatedEnemy.type.gemDrop
         
-        // Generate coins (exact amount from enemy type)
-        for i in 0..<min(coinAmount, dropPositions.count) {
-            let coinDrop = ResourceDrop(type: .coin, at: dropPositions[i], value: 1)
-            drops.append(coinDrop)
-        }
-        
-        // Generate gems (exact amount from enemy type)
-        let startIndex = coinAmount
-        for i in startIndex..<min(startIndex + gemAmount, dropPositions.count) {
-            let gemDrop = ResourceDrop(type: .gem, at: dropPositions[i], value: 1)
-            drops.append(gemDrop)
-        }
-        
-        // If we don't have enough positions, create resources with higher values
-        if dropPositions.count < (coinAmount + gemAmount) {
-            // Clear existing drops and create consolidated ones
-            drops.removeAll()
+        // Generate individual drops if we have enough positions
+        if dropPositions.count >= (coinAmount + gemAmount) {
+            // Generate coins (exact amount from enemy type)
+            for i in 0..<coinAmount {
+                let coinDrop = ResourceDrop(type: .coin, at: dropPositions[i], value: 1)
+                drops.append(coinDrop)
+            }
             
+            // Generate gems (exact amount from enemy type)
+            let startIndex = coinAmount
+            for i in startIndex..<(startIndex + gemAmount) {
+                let gemDrop = ResourceDrop(type: .gem, at: dropPositions[i], value: 1)
+                drops.append(gemDrop)
+            }
+        } else {
+            // If not enough positions, create consolidated drops
             if dropPositions.count >= 2 {
                 // Create one coin drop with total coin value
                 let coinDrop = ResourceDrop(type: .coin, at: dropPositions[0], value: coinAmount)
@@ -90,8 +90,9 @@ class ResourceManager: ObservableObject {
                 // Create combined drop at enemy position - prioritize gems
                 let gemDrop = ResourceDrop(type: .gem, at: dropPositions[0], value: gemAmount)
                 drops.append(gemDrop)
-                // Add coins to total directly
-                totalCoins += coinAmount
+                // Create coin drop at same position but offset visually
+                let coinDrop = ResourceDrop(type: .coin, at: dropPositions[0], value: coinAmount)
+                drops.append(coinDrop)
             }
         }
         
@@ -154,15 +155,15 @@ class ResourceManager: ObservableObject {
         
         let collectedDrop = activeDrops.remove(at: index)
         
-        // Update totals immediately on current thread
+        // Update session totals only (not persistent storage)
         switch collectedDrop.type {
         case .coin:
-            totalCoins += collectedDrop.value
+            sessionCoins += collectedDrop.value
         case .gem:
-            totalGems += collectedDrop.value
+            sessionGems += collectedDrop.value
         }
         
-        // Notify delegate immediately
+        // Notify delegate
         delegate?.resourceCollected(collectedDrop)
         
         return collectedDrop
@@ -174,6 +175,16 @@ class ResourceManager: ObservableObject {
     
     func getResourceAt(position: Position) -> ResourceDrop? {
         return activeDrops.first { $0.position == position }
+    }
+    
+    // MARK: - Session Totals (for current game run only)
+    
+    var totalCoins: Int {
+        return sessionCoins
+    }
+    
+    var totalGems: Int {
+        return sessionGems
     }
     
     // MARK: - Cleanup
@@ -192,8 +203,8 @@ class ResourceManager: ObservableObject {
     
     func resetResources() {
         activeDrops.removeAll()
-        totalCoins = 0
-        totalGems = 0
+        sessionCoins = 0
+        sessionGems = 0
     }
     
     func resetResourcesKeepTotals() {
@@ -203,7 +214,7 @@ class ResourceManager: ObservableObject {
     // MARK: - Statistics
     
     func getTotalResourceValue() -> Int {
-        return totalCoins + (totalGems * 5) // Gems worth 5x coins
+        return sessionCoins + (sessionGems * 5) // Gems worth 5x coins for scoring
     }
     
     func getActiveDropCount() -> Int {

@@ -8,7 +8,6 @@ final class GameCoordinator: ObservableObject {
     
     @Published private(set) var showEndGame = false
     @Published private(set) var isVictory = false
-    @Published var playerStats = PlayerStats()
     @Published private(set) var currentRunCoins: Int = 0
     
     // MARK: - Private Properties
@@ -18,12 +17,21 @@ final class GameCoordinator: ObservableObject {
     private var previousWave: Int = 0
     private var cancellables = Set<AnyCancellable>()
     
+    // MARK: - Computed Properties (Direct access to ViewModel)
+    
+    var player: Player {
+        viewModel.player
+    }
+    
+    var gameState: GameState {
+        viewModel.gameState
+    }
+    
     // MARK: - Initialization
     
     init() {
         self.viewModel = GameViewModel()
         setupObservers()
-        syncPlayerStats() // Initial sync
     }
     
     // MARK: - Scene Management
@@ -37,9 +45,6 @@ final class GameCoordinator: ObservableObject {
         }
         scene = newScene
         
-        // Force initial stats sync
-        syncPlayerStats()
-        
         return newScene
     }
     
@@ -52,11 +57,6 @@ final class GameCoordinator: ObservableObject {
         currentRunCoins = 0
         viewModel.startNewGame()
         previousWave = 0
-        
-        // Reset stats after cleanup
-        DispatchQueue.main.async { [weak self] in
-            self?.syncPlayerStats()
-        }
     }
     
     // MARK: - Game Flow Control
@@ -66,11 +66,6 @@ final class GameCoordinator: ObservableObject {
         currentRunCoins = 0
         viewModel.startNewGame()
         scene?.resetScene()
-        
-        // Force sync after reset
-        DispatchQueue.main.async { [weak self] in
-            self?.syncPlayerStats()
-        }
         previousWave = 0
     }
     
@@ -104,13 +99,8 @@ final class GameCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // Observe player health changes - CRITICAL FIX
-        viewModel.$player
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] player in
-                self?.syncPlayerStats()
-            }
-            .store(in: &cancellables)
+        // Observe player health changes - REMOVED DUPLICATE OBSERVER
+        // HP updates now handled directly through computed property
         
         // Observe resource changes
         viewModel.$activeResources
@@ -136,16 +126,12 @@ final class GameCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // Observe gems changes - direct addition
+        // Observe gems changes - save at game end
         viewModel.$totalGems
             .receive(on: DispatchQueue.main)
             .sink { [weak self] totalGems in
-                // Add gems directly from current run to persistent storage
-                if totalGems > 0 {
-                    GemManager.shared.addGems(totalGems)
-                    // Reset gems in view model to avoid double counting
-                    // Note: This should only happen at game end, not during resource collection
-                }
+                // Gems are saved to persistent storage only at game end
+                // in handleGameOver method to avoid double counting
             }
             .store(in: &cancellables)
     }
@@ -160,8 +146,8 @@ final class GameCoordinator: ObservableObject {
             // Wave completion is handled through wave change observer
             break
         case .playing, .inCombat:
-            // Normal gameplay states - ensure stats are synced
-            syncPlayerStats()
+            // Normal gameplay states - no additional handling needed
+            break
         }
     }
     
@@ -171,27 +157,6 @@ final class GameCoordinator: ObservableObject {
             scene?.updateBackgroundForWave()
         }
         previousWave = newWave
-        
-        // Sync stats on wave change
-        syncPlayerStats()
-    }
-    
-    private func syncPlayerStats() {
-        let player = viewModel.player
-        
-        // Force update on main thread with immediate effect
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            
-            // Update all player stats
-            self.playerStats.hp = player.currentHealth
-            self.playerStats.maxHp = player.maxHealth
-            self.playerStats.damage = player.baseDamage
-            self.playerStats.attackSpeed = player.attackSpeed
-            
-            // Force view refresh by triggering objectWillChange
-            self.objectWillChange.send()
-        }
     }
     
     private func handleGameOver(isWin: Bool) {

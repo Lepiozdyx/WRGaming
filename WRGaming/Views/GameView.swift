@@ -14,9 +14,9 @@ struct GameView: View {
                     .ignoresSafeArea()
                 
                 VStack {
-                    // Top Bar with game UI
+                    // Top Bar with game UI - using Player struct directly
                     GameTopBarView(
-                        playerStats: coordinator.playerStats,
+                        player: coordinator.player, // Direct access to Player struct
                         currentCoins: coordinator.currentRunCoins,
                         onPauseAction: {
                             // TODO: Implement pause functionality

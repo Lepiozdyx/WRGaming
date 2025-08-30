@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GameTopBarView: View {
-    @ObservedObject var playerStats: PlayerStats
+    let player: Player // Direct Player struct instead of PlayerStats class
     let currentCoins: Int // Current run coins (reset after death)
     
     let onPauseAction: () -> Void
@@ -12,8 +12,8 @@ struct GameTopBarView: View {
             
             Spacer()
             
-            // Health Bar
-            HealthBarView(current: playerStats.hp, maximum: playerStats.maxHp)
+            // Health Bar - using Player struct properties
+            HealthBarView(current: player.currentHealth, maximum: player.maxHealth)
             
             Spacer()
             
@@ -27,11 +27,7 @@ struct GameTopBarView: View {
 
 #Preview {
     GameTopBarView(
-        playerStats: {
-            let stats = PlayerStats()
-            stats.hp = 75
-            return stats
-        }(),
+        player: Player(maxHealth: 100), // Create Player with partial health for preview
         currentCoins: 25,
         onPauseAction: {}
     )

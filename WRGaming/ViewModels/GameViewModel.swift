@@ -30,7 +30,7 @@ class GameViewModel: ObservableObject {
     private let waveManager = WaveManager()
     private let combatManager = CombatManager()
     private let resourceManager = ResourceManager()
-    private let enemyManager = EnemyManager()
+    private let spawnAlgorithm = EnemySpawnAlgorithm()
     
     // MARK: - Initialization
     
@@ -73,24 +73,26 @@ class GameViewModel: ObservableObject {
         playerPosition = newPosition
         
         // Check for adjacent enemies after movement
-        if let adjacentEnemy = isAdjacentToEnemy(position: playerPosition) {
+        if let adjacentEnemy = getAdjacentEnemy(to: playerPosition) {
             startCombatWithEnemy(adjacentEnemy)
         }
     }
     
     func startNewGame() {
         // Reset all systems
-        player = Player()
+        var newPlayer = Player()
+        player = newPlayer
         gameState = .playing
         playerPosition = staticMap.playerStartPosition
         
         waveManager.resetWaves()
         resourceManager.resetResources()
-        combatManager.endCombat() // Ensure combat is ended
+        combatManager.endCombat()
         
         // Reset totals
         totalCoins = 0
         totalGems = 0
+        enemies.removeAll()
         
         // Start first wave
         startWave(1)
@@ -108,7 +110,7 @@ class GameViewModel: ObservableObject {
         
         // Generate enemies for this wave using static map configuration
         let waveConfig = waveManager.currentWaveConfig
-        let spawns = enemyManager.spawnAlgorithm.generateEnemySpawns(
+        let spawns = spawnAlgorithm.generateEnemySpawns(
             gridSize: (width: gridWidth, height: gridHeight),
             playerStart: playerPosition,
             obstacles: obstaclePositions,
@@ -119,25 +121,43 @@ class GameViewModel: ObservableObject {
         
         let newEnemies = spawns.map { Enemy(type: $0.type, at: $0.position) }
         enemies = newEnemies
-        enemyManager.enemies = newEnemies
         
-        // Ensure game state is playing when wave starts
-        if gameState != .gameOver && gameState != .victory {
-            gameState = .playing
-        }
+        // Always ensure game state is playing when wave starts
+        gameState = .playing
     }
     
     private func onWaveComplete() {
-        gameState = .waveComplete
-        
         if waveManager.isFinalWave() && player.currentHealth > 0 {
             gameState = .victory
-        } else {
-            // Transition to next wave after delay
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+        } else if currentWave < 20 {
+            // Immediately start next wave without changing gameState to .waveComplete
+            // This keeps the game responsive
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 guard let self = self else { return }
                 self.startWave(self.currentWave + 1)
             }
+        } else {
+            gameState = .victory
+        }
+    }
+    
+    // MARK: - Enemy Management (Consolidated)
+    
+    private func getAdjacentEnemy(to position: Position) -> Enemy? {
+        let adjacentPositions = position.adjacentPositions()
+        
+        for adjPos in adjacentPositions {
+            if let enemy = enemies.first(where: { $0.position == adjPos && !$0.isDead }) {
+                return enemy
+            }
+        }
+        
+        return nil
+    }
+    
+    private func updateEnemyById(_ enemyId: UUID, updateBlock: (inout Enemy) -> Void) {
+        if let index = enemies.firstIndex(where: { $0.id == enemyId }) {
+            updateBlock(&enemies[index])
         }
     }
     
@@ -148,6 +168,9 @@ class GameViewModel: ObservableObject {
         
         // Set combat state immediately to block player movement
         gameState = .inCombat
+        
+        // Update enemy combat state
+        updateEnemyById(enemy.id) { $0.startCombat() }
         
         // Start combat through combat manager
         combatManager.startCombat(player: player, enemy: enemy)
@@ -170,10 +193,6 @@ class GameViewModel: ObservableObject {
     
     private func updateActiveResources() {
         activeResources = resourceManager.activeDrops
-    }
-    
-    func isAdjacentToEnemy(position: Position) -> Enemy? {
-        return enemyManager.getAdjacentEnemy(to: position)
     }
     
     // MARK: - Position Validation
@@ -212,57 +231,50 @@ class GameViewModel: ObservableObject {
 
 extension GameViewModel: CombatManagerDelegate {
     func combatWillStart(enemy: Enemy) {
-        // Update enemy state in our array
-        if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
-            enemies[index].startCombat()
-        }
+        // Enemy combat state is already updated in startCombatWithEnemy
     }
     
     func combatDidEnd(enemy: Enemy, isEnemyDefeated: Bool, isPlayerDefeated: Bool) {
         // Handle combat results
         if isEnemyDefeated {
-            // Remove defeated enemy and spawn resources
-            if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
-                let defeatedEnemy = enemies[index]
-                enemies.remove(at: index)
-                
-                // Generate resource drops
-                let occupiedPositions = Set(enemies.map { $0.position })
-                let _ = resourceManager.generateDrops(
-                    for: defeatedEnemy,
-                    gridSize: (width: gridWidth, height: gridHeight),
-                    occupiedPositions: occupiedPositions
-                )
-                updateActiveResources()
-                
-                // Check wave completion
-                waveManager.enemyDefeated()
-                if waveManager.checkWaveCompletion() {
-                    onWaveComplete()
-                    return // Exit early as onWaveComplete handles state transition
-                }
-            }
+            // Remove defeated enemy
+            enemies.removeAll { $0.id == enemy.id }
             
-            // Return to playing state after successful combat
-            gameState = .playing
+            // Generate resource drops
+            let occupiedPositions = Set(enemies.map { $0.position })
+            let _ = resourceManager.generateDrops(
+                for: enemy,
+                gridSize: (width: gridWidth, height: gridHeight),
+                occupiedPositions: occupiedPositions
+            )
+            updateActiveResources()
+            
+            // Check wave completion
+            waveManager.enemyDefeated()
+            if waveManager.checkWaveCompletion() {
+                onWaveComplete()
+            } else {
+                // Return to playing state after successful combat
+                gameState = .playing
+            }
             
         } else if isPlayerDefeated {
             // Game over
             gameState = .gameOver
         } else {
-            // Combat ended for other reason (shouldn't happen normally)
+            // Combat ended for other reason - return to playing
             gameState = .playing
         }
         
-        // Update enemy combat state
-        if let index = enemies.firstIndex(where: { $0.id == enemy.id }) {
-            enemies[index].endCombat()
-        }
+        // Update enemy combat state (if still exists)
+        updateEnemyById(enemy.id) { $0.endCombat() }
     }
     
     func playerDidTakeDamage(newHealth: Int) {
-        // Update player health immediately
-        player.currentHealth = newHealth
+        // CRITICAL FIX: Properly update player struct to trigger @Published
+        var updatedPlayer = player
+        updatedPlayer.currentHealth = newHealth
+        player = updatedPlayer
     }
 }
 

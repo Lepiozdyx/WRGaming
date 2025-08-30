@@ -67,6 +67,9 @@ class GameScene: SKScene {
     private var enemyNodes: [UUID: EnemyNode] = [:]
     private var resourceNodes: [UUID: SKSpriteNode] = [:]
     
+    // MARK: - Movement Control
+    private var isPlayerMoving: Bool = false
+    
     private var cellSize: CGFloat {
         let maxWidth = availableGameArea.width * Constants.boardScale
         let maxHeight = availableGameArea.height * Constants.boardScale
@@ -119,6 +122,10 @@ class GameScene: SKScene {
     // MARK: - Public Methods
     
     func resetScene() {
+        // Stop all animations and clear state
+        playerNode?.removeAllActions()
+        isPlayerMoving = false
+        
         boardNode.removeAllChildren()
         obstacleNodes.removeAll()
         decorativeElementNodes.removeAll()
@@ -126,14 +133,25 @@ class GameScene: SKScene {
         resourceNodes.removeAll()
         playerNode = nil
         
+        // Reset touch state
+        touchStartPoint = nil
+        touchStartTime = nil
+        
         setupScene()
         setupBoard()
         setupGameObjects()
     }
     
     func movePlayer(direction: GameViewModel.Direction) {
-        // Block movement during combat
-        guard viewModel.gameState == .playing else { return }
+        // Enhanced movement blocking checks
+        guard viewModel.gameState == .playing,
+              !isPlayerMoving,
+              playerNode != nil else {
+            return
+        }
+        
+        // Set movement flag to prevent rapid fire
+        isPlayerMoving = true
         
         viewModel.movePlayer(direction: direction)
         let newPosition = objectPositionFor(gridX: viewModel.playerPosition.x,
@@ -158,14 +176,22 @@ class GameScene: SKScene {
         }
         let stopAnimationAction = SKAction.run { [weak self] in
             self?.stopWalkingAnimation()
+            self?.isPlayerMoving = false // Reset movement flag
         }
         
         playerNode.run(SKAction.sequence([moveAction, updateZAction, stopAnimationAction]))
     }
     
-    // MARK: - Enemy Management - FIXED
+    // MARK: - Enemy Management
     
     func updateEnemies(_ enemies: [Enemy]) {
+        // Ensure updates happen on main thread
+        DispatchQueue.main.async { [weak self] in
+            self?.performEnemyUpdate(enemies)
+        }
+    }
+    
+    private func performEnemyUpdate(_ enemies: [Enemy]) {
         // Update existing enemies and remove dead ones
         var nodesToRemove: [UUID] = []
         
@@ -173,7 +199,7 @@ class GameScene: SKScene {
             if let updatedEnemy = enemies.first(where: { $0.id == enemyId }) {
                 if updatedEnemy.isDead {
                     // Enemy is dead, remove its node with fade animation
-                    let fadeAction = SKAction.fadeOut(withDuration: 0.5)
+                    let fadeAction = SKAction.fadeOut(withDuration: 0.3)
                     let removeAction = SKAction.run {
                         enemyNode.removeFromParent()
                     }
@@ -364,6 +390,13 @@ class GameScene: SKScene {
     // MARK: - Resource Management
     
     func updateResources() {
+        // Ensure resource updates happen on main thread
+        DispatchQueue.main.async { [weak self] in
+            self?.performResourceUpdate()
+        }
+    }
+    
+    private func performResourceUpdate() {
         // Remove old resource nodes
         for (_, node) in resourceNodes {
             node.removeFromParent()
@@ -403,7 +436,7 @@ class GameScene: SKScene {
         return CGPoint(x: basePosition.x, y: basePosition.y + cellSize / 2)
     }
     
-    // MARK: - Touch Handling & Gesture Detection
+    // MARK: - Touch Handling & Gesture Detection - IMPROVED
     
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
@@ -414,14 +447,19 @@ class GameScene: SKScene {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first,
               let startPoint = touchStartPoint,
-              let startTime = touchStartTime else { return }
+              let startTime = touchStartTime else {
+            resetTouchState()
+            return
+        }
         
         let endPoint = touch.location(in: self)
-        let _ = touch.timestamp - startTime
+        let touchDuration = touch.timestamp - startTime
         
-        // Reset touch tracking
-        touchStartPoint = nil
-        touchStartTime = nil
+        // Reset touch tracking immediately to prevent stuck state
+        resetTouchState()
+        
+        // Ignore very short touches (likely accidental)
+        guard touchDuration > 0.1 else { return }
         
         // Check if it's a swipe (sufficient distance)
         let distance = sqrt(pow(endPoint.x - startPoint.x, 2) + pow(endPoint.y - startPoint.y, 2))
@@ -434,7 +472,10 @@ class GameScene: SKScene {
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        // Reset touch tracking
+        resetTouchState()
+    }
+    
+    private func resetTouchState() {
         touchStartPoint = nil
         touchStartTime = nil
     }
