@@ -44,7 +44,6 @@ class ResourceManager: ObservableObject {
     
     // Session totals - only for current game run, reset on game restart
     @Published private(set) var sessionCoins: Int = 0
-    @Published private(set) var sessionGems: Int = 0
     
     // MARK: - Drop Generation
     
@@ -155,12 +154,16 @@ class ResourceManager: ObservableObject {
         
         let collectedDrop = activeDrops.remove(at: index)
         
-        // Update session totals only (not persistent storage)
+        // Handle different resource types
         switch collectedDrop.type {
         case .coin:
             sessionCoins += collectedDrop.value
         case .gem:
-            sessionGems += collectedDrop.value
+            // Gems are saved immediately to persistent storage (permanent currency)
+            Task { @MainActor in
+                GemManager.shared.addGems(collectedDrop.value)
+            }
+            // Don't accumulate gems in session totals - they're permanent
         }
         
         // Notify delegate
@@ -184,7 +187,7 @@ class ResourceManager: ObservableObject {
     }
     
     var totalGems: Int {
-        return sessionGems
+        return 0 // Gems are saved immediately to persistent storage, not accumulated locally
     }
     
     // MARK: - Cleanup
@@ -204,7 +207,7 @@ class ResourceManager: ObservableObject {
     func resetResources() {
         activeDrops.removeAll()
         sessionCoins = 0
-        sessionGems = 0
+        // sessionGems not reset as gems are permanent currency
     }
     
     func resetResourcesKeepTotals() {
@@ -214,7 +217,7 @@ class ResourceManager: ObservableObject {
     // MARK: - Statistics
     
     func getTotalResourceValue() -> Int {
-        return sessionCoins + (sessionGems * 5) // Gems worth 5x coins for scoring
+        return sessionCoins // Gems are not included as they're permanent currency stored elsewhere
     }
     
     func getActiveDropCount() -> Int {

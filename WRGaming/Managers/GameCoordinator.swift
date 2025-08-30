@@ -125,6 +125,19 @@ final class GameCoordinator: ObservableObject {
                 self?.currentRunCoins = totalCoins
             }
             .store(in: &cancellables)
+        
+        // Observe gems changes - save immediately to persistent storage
+        viewModel.$totalGems
+            .receive(on: DispatchQueue.main)
+            .sink { totalGems in
+                // Save gems immediately when collected (persistent currency)
+                if totalGems > 0 {
+                    GemManager.shared.addGems(totalGems)
+                    // Reset gems in ResourceManager to avoid double counting
+                    // This will be handled by resetting sessionGems after save
+                }
+            }
+            .store(in: &cancellables)
     }
     
     private func handleGameStateChange(_ gameState: GameState) {
