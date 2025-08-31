@@ -24,7 +24,7 @@ struct ContentView: View {
                             }
                             
                             // LadderView
-                            NavigationLink(destination: EmptyView() ) {
+                            NavigationLink(destination: LadderView() ) {
                                 CircleButtonView(name: .ladder)
                             }
                         }

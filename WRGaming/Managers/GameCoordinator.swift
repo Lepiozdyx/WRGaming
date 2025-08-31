@@ -15,6 +15,7 @@ final class GameCoordinator: ObservableObject {
     private var viewModel: GameViewModel
     private weak var scene: GameScene?
     private var previousWave: Int = 0
+    private var previousEnemyCount: Int = 0
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Computed Properties (Direct access to ViewModel)
@@ -57,6 +58,7 @@ final class GameCoordinator: ObservableObject {
         currentRunCoins = 0
         viewModel.startNewGame()
         previousWave = 0
+        previousEnemyCount = 0
     }
     
     // MARK: - Game Flow Control
@@ -67,6 +69,7 @@ final class GameCoordinator: ObservableObject {
         viewModel.startNewGame()
         scene?.resetScene()
         previousWave = 0
+        previousEnemyCount = 0
     }
     
     // MARK: - Game Actions
@@ -91,16 +94,13 @@ final class GameCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // Observe wave changes for background updates
+        // Observe wave changes for background updates and statistics
         viewModel.$currentWave
             .receive(on: DispatchQueue.main)
             .sink { [weak self] newWave in
                 self?.handleWaveChange(newWave)
             }
             .store(in: &cancellables)
-        
-        // Observe player health changes - REMOVED DUPLICATE OBSERVER
-        // HP updates now handled directly through computed property
         
         // Observe resource changes
         viewModel.$activeResources
@@ -110,11 +110,11 @@ final class GameCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // Observe enemy changes for visual updates
+        // Observe enemy changes for visual updates and kill statistics
         viewModel.$enemies
             .receive(on: DispatchQueue.main)
             .sink { [weak self] enemies in
-                self?.scene?.updateEnemies(enemies)
+                self?.handleEnemyChanges(enemies)
             }
             .store(in: &cancellables)
         
@@ -160,15 +160,41 @@ final class GameCoordinator: ObservableObject {
         if newWave != previousWave && previousWave > 0 {
             scene?.updateBackgroundForWave()
         }
+        
+        // Update maximum wave reached statistics
+        StatisticsManager.shared.updateMaxWave(newWave)
+        
         previousWave = newWave
+    }
+    
+    private func handleEnemyChanges(_ enemies: [Enemy]) {
+        // Update scene visuals
+        scene?.updateEnemies(enemies)
+        
+        // Track enemy kills for statistics
+        let currentEnemyCount = enemies.filter { !$0.isDead }.count
+        
+        // Initialize previousEnemyCount on first enemy spawn (avoid negative kills)
+        if previousEnemyCount == 0 && currentEnemyCount > 0 {
+            previousEnemyCount = currentEnemyCount
+            return
+        }
+        
+        let enemiesKilled = previousEnemyCount - currentEnemyCount
+        
+        if enemiesKilled > 0 {
+            StatisticsManager.shared.addEnemyKills(enemiesKilled)
+        }
+        
+        previousEnemyCount = currentEnemyCount
     }
     
     private func handleGameOver(isWin: Bool) {
         isVictory = isWin
         
-        // Record final scores
+        // Update high score record if current run beats previous record
         if currentRunCoins > 0 {
-            ScoreManager.shared.addScore(currentRunCoins)
+            ScoreManager.shared.updateHighScore(currentRunCoins)
         }
         
         // Save collected gems to persistent storage
