@@ -42,7 +42,7 @@ struct ContentView: View {
                             MenuButtonView(name: "Play")
                         }
                         
-                        // ShopView
+                        // UpgradeView
                         NavigationLink(destination: UpgradeView()) {
                             MenuButtonView(name: "Shop")
                         }

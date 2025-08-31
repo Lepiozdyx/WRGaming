@@ -51,10 +51,10 @@ enum EnemyType: String, CaseIterable {
     
     var damage: Int {
         switch self {
-        case .spitter: return 10
-        case .runner: return 10
-        case .bloater: return 20
-        case .berserker: return 25
+        case .spitter: return 5
+        case .runner: return 5
+        case .bloater: return 15
+        case .berserker: return 20
         }
     }
     
