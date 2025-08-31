@@ -25,7 +25,7 @@ class CombatManager: ObservableObject {
         
         delegate?.combatWillStart(enemy: enemy)
         
-        // Calculate combat result based on player and enemy stats
+        // Calculate combat result based on player and enemy stats (now includes armor)
         let combatResult = calculateCombatResult(player: player, enemy: enemy)
         
         // Start combat timer with calculated duration
@@ -66,7 +66,7 @@ class CombatManager: ObservableObject {
         combatTimer = nil
     }
     
-    // MARK: - Combat Logic (Simplified: all units have 1 attack/sec)
+    // MARK: - Combat Logic (Updated to include armor)
     
     private struct CombatResult {
         let duration: TimeInterval
@@ -75,23 +75,26 @@ class CombatManager: ObservableObject {
     }
     
     private func calculateCombatResult(player: Player, enemy: Enemy) -> CombatResult {
-        // Simplified combat: both player and enemies have 1 attack/sec, so DPS = damage
+        // Both player and enemies have 1 attack/sec, so DPS = damage
         let playerDamage = player.baseDamage
-        let enemyDamage = enemy.type.damage
+        let rawEnemyDamage = enemy.type.damage
+        
+        // Apply armor - enemy damage reduced by player armor, minimum 1 damage
+        let actualEnemyDamage = max(1, rawEnemyDamage - player.armor)
         
         // Calculate time to kill each other (in seconds, since attack speed = 1)
         let timeToKillEnemy = Double(enemy.maxHealth) / Double(playerDamage)
-        let timeToKillPlayer = Double(player.currentHealth) / Double(enemyDamage)
+        let timeToKillPlayer = Double(player.currentHealth) / Double(actualEnemyDamage)
         
         // Combat ends when first participant dies
         let combatDuration = min(timeToKillEnemy, timeToKillPlayer)
         
-        // Determine winner
+        // Determine winner - if times are equal, player wins (slight advantage)
         let playerSurvives = timeToKillEnemy <= timeToKillPlayer
         
         // Calculate final player health
-        let damageToPlayer = Int(Double(enemyDamage) * combatDuration)
-        let finalPlayerHealth = max(0, player.currentHealth - damageToPlayer)
+        let totalDamageToPlayer = Int(Double(actualEnemyDamage) * combatDuration)
+        let finalPlayerHealth = max(0, player.currentHealth - totalDamageToPlayer)
         
         return CombatResult(
             duration: max(0.5, combatDuration), // Minimum combat duration for visual feedback
@@ -145,6 +148,27 @@ class CombatManager: ObservableObject {
         if isInCombat {
             endCombat()
         }
+    }
+    
+    // MARK: - Debug Methods
+    
+    private func simulateCombat(player: Player, enemy: Enemy) -> CombatResult {
+        return calculateCombatResult(player: player, enemy: enemy)
+    }
+    
+    func getCombatPrediction(player: Player, enemy: Enemy) -> String {
+        let result = calculateCombatResult(player: player, enemy: enemy)
+        let playerDamage = player.baseDamage
+        let actualEnemyDamage = max(1, enemy.type.damage - player.armor)
+        
+        return """
+        Combat Prediction:
+        Player Damage: \(playerDamage) vs Enemy HP: \(enemy.maxHealth)
+        Enemy Damage: \(actualEnemyDamage) (base: \(enemy.type.damage), armor: -\(player.armor)) vs Player HP: \(player.currentHealth)
+        Duration: \(String(format: "%.1f", result.duration))s
+        Winner: \(result.playerSurvives ? "Player" : "Enemy")
+        Final Player HP: \(result.finalPlayerHealth)
+        """
     }
     
     // MARK: - Cleanup

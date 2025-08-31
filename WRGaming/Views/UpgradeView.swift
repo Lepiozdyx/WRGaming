@@ -28,7 +28,10 @@ struct UpgradeView: View {
             
             // Upgrade cards
             VStack {
-                HStack(spacing: 25) {
+                Text("Impovements")
+                    .silkscreenFont(30, font: .bold)
+                
+                HStack(spacing: 20) {
                     ForEach(UpgradeType.allCases, id: \.rawValue) { upgradeType in
                         UpgradeCardView(
                             upgradeType: upgradeType,

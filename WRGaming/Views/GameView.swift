@@ -33,6 +33,7 @@ struct GameView: View {
             if coordinator.showEndGame {
                 GameOverView(
                     isVictory: coordinator.isVictory,
+                    currentRunCoins: coordinator.currentRunCoins,
                     goToMenuAction: {
                         coordinator.cleanup()
                         dismiss()

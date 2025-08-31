@@ -29,59 +29,37 @@ struct UpgradeCardView: View {
     // Card dimensions
     private let cardWidth: CGFloat = 180
     private let cardHeight: CGFloat = 220
-    private let iconSize: CGFloat = 50
+    private let iconSize: CGFloat = 70
     
     var body: some View {
         VStack(spacing: 0) {
-            // Main card body
-            ZStack {
-                // Card background
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(
-                        LinearGradient(
-                            gradient: Gradient(colors: [
-                                Color.white.opacity(0.1),
-                                Color.white.opacity(0.05)
-                            ]),
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(width: cardWidth, height: cardHeight - 40) // Leave space for button
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.white.opacity(0.2), lineWidth: 2)
+            VStack(spacing: 2) {
+                // Upgrade icon
+                Image(upgradeType.iconName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: iconSize)
+                    .padding(10)
+                    .background(
+                        Image(.rays)
+                            .resizable()
                     )
                 
-                VStack(spacing: 12) {
-                    // Upgrade icon
-                    Image(upgradeType.iconName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: iconSize, height: iconSize)
-                        .shadow(color: .black.opacity(0.3), radius: 2)
-                    
-                    // Upgrade name
-                    Text(upgradeType.displayName)
-                        .silkscreenFont(18, font: .bold)
-                    
-                    // Current effect value
-                    Text(isMaxLevel ? "MAX" : "+\(currentValue)")
-                        .silkscreenFont(14, color: isMaxLevel ? .cyan : .yellow)
-                    
-                    Spacer().frame(height: 8)
-                    
-                    // Progress bar
-                    UpgradeProgressView(
-                        currentLevel: currentLevel,
-                        maxLevel: upgradeType.maxLevel
-                    )
-                    
-                    Spacer()
-                }
-                .padding(.top, 16)
-                .padding(.horizontal, 12)
+                // Upgrade name
+                Text(upgradeType.displayName)
+                    .silkscreenFont(16)
+                
+                // Current effect value
+                Text(isMaxLevel ? "MAX" : "+\(currentValue)")
+                    .silkscreenFont(14, color: isMaxLevel ? .cyan : .yellow)
+                
+                // Progress bar
+                UpgradeProgressView(
+                    currentLevel: currentLevel,
+                    maxLevel: upgradeType.maxLevel
+                )
             }
+            .padding(.vertical)
             
             // Purchase button
             Button(action: onPurchase) {
@@ -89,45 +67,28 @@ struct UpgradeCardView: View {
                     Image(.gem3)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 20, height: 20)
+                        .frame(height: 20)
                     
                     Text(isMaxLevel ? "MAX" : "\(upgradeType.costPerLevel)")
-                        .silkscreenFont(16, 
-                                       color: isMaxLevel ? .gray : (isButtonEnabled ? .white : .red),
-                                       font: .bold)
+                        .silkscreenFont(16,
+                                        color: isMaxLevel ? .gray : (isButtonEnabled ? .white : .red),
+                                        font: .bold)
                 }
                 .frame(width: cardWidth - 20, height: 35)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(
-                            isMaxLevel ? 
-                                Color.gray.opacity(0.3) : 
-                                (isButtonEnabled ? 
-                                    Color.green.opacity(0.6) : 
-                                    Color.red.opacity(0.6))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(
-                                    isMaxLevel ? 
-                                        Color.gray.opacity(0.5) : 
-                                        (isButtonEnabled ? 
-                                            Color.green.opacity(0.8) : 
-                                            Color.red.opacity(0.8)), 
-                                    lineWidth: 1
-                                )
-                        )
+                    Image(.capsuleButton)
+                        .resizable()
                 )
-                .opacity(buttonOpacity)
             }
             .disabled(!isButtonEnabled)
             .playSound()
         }
         .frame(width: cardWidth, height: cardHeight)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.2))
-                .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
+            Image(.backFrame)
+                .resizable()
         )
     }
 }
@@ -156,6 +117,4 @@ struct UpgradeCardView: View {
             onPurchase: {}
         )
     }
-    .padding()
-    .background(Color.black)
 }

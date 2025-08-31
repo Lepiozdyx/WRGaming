@@ -54,8 +54,8 @@ struct HealthBarView: View {
             }
             
             // Health text overlay
-            Text("\(current) hp")
-                .silkscreenFont(14)
+//            Text("\(current) hp")
+//                .silkscreenFont(14)
         }
     }
 }

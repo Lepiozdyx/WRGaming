@@ -3,19 +3,28 @@ import SwiftUI
 struct GameOverView: View {
     
     var isVictory: Bool
+    var currentRunCoins: Int
     
     let goToMenuAction: () -> ()
     let tryAgainAction: () -> ()
     
+    private var titleText: String {
+        isVictory ? "Victory!" : "Game Over"
+    }
+    
+    private var titleColor: Color {
+        isVictory ? .cyan : .red
+    }
+    
     var body: some View {
         ZStack {
-            Color.black.opacity(0.5).ignoresSafeArea()
+            Color.black.opacity(0.7).ignoresSafeArea()
             
             ZStack {
                 Image(.backFrame)
                     .resizable()
                     .scaledToFit()
-                    .frame(height: 200)
+                    .frame(height: 250)
                     .overlay(alignment: .bottom) {
                         HStack(spacing: 40) {
                             Button {
@@ -30,29 +39,58 @@ struct GameOverView: View {
                                 CircleButtonView(name: .restart)
                             }
                         }
+                        .padding(.bottom, 15)
                     }
                 
                 VStack(spacing: 20) {
-                    Text(isVictory ? "win" : "Game over")
-                        .silkscreenFont(30, font: .bold)
+                    // Title
+                    Text(titleText)
+                        .silkscreenFont(30, color: titleColor, font: .bold)
+                        .shadow(color: .black.opacity(0.5), radius: 2)
                     
-                    if isVictory {
-                        HStack {
-                            Text("Score: ")
-                                .silkscreenFont(22, color: .black)
+                    // Score display - always show for both victory and game over
+                    VStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            Image(.coin)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 25, height: 25)
                             
-                            // TODO: Current game coins score
-                            Text("100")
-                                .silkscreenFont(22, color: .black)
+                            Text("Score: \(currentRunCoins)")
+                                .silkscreenFont(20, color: .yellow, font: .bold)
+                        }
+                        
+                        if isVictory {
+                            Text("Perfect Run!")
+                                .silkscreenFont(14, color: .cyan)
+                        } else {
+                            Text("Better luck next time!")
+                                .silkscreenFont(12, color: .white.opacity(0.7))
                         }
                     }
                 }
-                .padding(.bottom, 40)
+                .padding(.bottom, 60)
             }
         }
     }
 }
 
 #Preview {
-    GameOverView(isVictory: true, goToMenuAction: {}, tryAgainAction: {})
+    VStack(spacing: 20) {
+        // Victory preview
+        GameOverView(
+            isVictory: true,
+            currentRunCoins: 125,
+            goToMenuAction: {},
+            tryAgainAction: {}
+        )
+        
+        // Game over preview
+        GameOverView(
+            isVictory: false,
+            currentRunCoins: 47,
+            goToMenuAction: {},
+            tryAgainAction: {}
+        )
+    }
 }
