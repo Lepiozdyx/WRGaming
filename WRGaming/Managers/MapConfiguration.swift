@@ -22,7 +22,7 @@ enum FieldType: String, CaseIterable {
 
 struct StaticMapConfiguration {
     let gridSize: (width: Int, height: Int) = (15, 10)
-    let playerStartPosition: Position = Position(x: 14, y: 0) // Bottom-right corner
+    let playerStartPosition: Position = Position(x: 13, y: 0) // Bottom-right corner
     
     // Single static decorative elements layout for all waves
     let decorativeElements: [GameElement] = [

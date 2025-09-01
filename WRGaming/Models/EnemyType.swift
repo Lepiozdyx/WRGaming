@@ -42,10 +42,10 @@ enum EnemyType: String, CaseIterable {
     
     var health: Int {
         switch self {
-        case .spitter: return 20
-        case .runner: return 30
-        case .bloater: return 40
-        case .berserker: return 50
+        case .spitter: return 10
+        case .runner: return 20
+        case .bloater: return 30
+        case .berserker: return 40
         }
     }
     
@@ -53,8 +53,8 @@ enum EnemyType: String, CaseIterable {
         switch self {
         case .spitter: return 5
         case .runner: return 5
-        case .bloater: return 15
-        case .berserker: return 20
+        case .bloater: return 10
+        case .berserker: return 15
         }
     }
     

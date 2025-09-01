@@ -5,13 +5,13 @@ class GameScene: SKScene {
     
     private enum Constants {
         static let moveAnimationDuration: TimeInterval = 0.2
-        static let boardScale: CGFloat = 0.8
+        static let boardScale: CGFloat = 0.9 // Increased from 0.8 to 0.95
         static let cellOverlapFactor: CGFloat = 0.55
-        static let controlPanelWidthLandscape: CGFloat = 140
+        static let topBarOffset: CGFloat = 20 // Offset for GameTopBarView
         
         enum NodeScale {
-            static let player: CGFloat = 0.6
-            static let obstacle: CGFloat = 0.6
+            static let player: CGFloat = 0.7 // Increased from 0.6 to 0.7
+            static let obstacle: CGFloat = 0.7 // Increased from 0.6 to 0.7
         }
         
         enum ZPosition {
@@ -87,8 +87,14 @@ class GameScene: SKScene {
     }
     
     private var availableGameArea: CGRect {
-        // Now that we don't have control panels, we can use the full screen area
-        return CGRect(x: 0, y: 0, width: size.width, height: size.height)
+        // Reserve space at the top for GameTopBarView and add some padding
+        let topOffset = Constants.topBarOffset
+        return CGRect(
+            x: 0,
+            y: 0,
+            width: size.width,
+            height: size.height - topOffset
+        )
     }
     
     private var boardWidth: CGFloat {
@@ -277,8 +283,9 @@ class GameScene: SKScene {
     private func setupBoardNode() {
         boardNode = SKNode()
         
+        // Center the board within the available game area, accounting for top offset
         let centerX = availableGameArea.midX - size.width/2
-        let centerY = availableGameArea.midY - size.height/2
+        let centerY = availableGameArea.midY - size.height/2 - Constants.topBarOffset/2
         
         let horizontalOffset = centerX - boardWidth/2
         let verticalOffset = centerY - boardHeight/2
@@ -308,7 +315,7 @@ class GameScene: SKScene {
                     ))
                     gridCell.strokeColor = .white
                     gridCell.fillColor = .clear
-                    gridCell.alpha = 0.1
+                    gridCell.alpha = 0.0
                     gridCell.lineWidth = 0.5
                     gridCell.position = position
                     gridCell.zPosition = Constants.ZPosition.boardBase
@@ -407,7 +414,7 @@ class GameScene: SKScene {
         for resource in viewModel.activeResources {
             let texture = SKTexture(imageNamed: resource.type.imageName)
             let resourceNode = SKSpriteNode(texture: texture)
-            resourceNode.size = CGSize(width: cellSize * 0.3, height: cellSize * 0.3)
+            resourceNode.size = CGSize(width: cellSize * 0.35, height: cellSize * 0.35) // Slightly increased from 0.3
             resourceNode.position = objectPositionFor(gridX: resource.position.x, gridY: resource.position.y)
             resourceNode.zPosition = Constants.ZPosition.forGameObject(at: resource.position.y, type: .decorative)
             
