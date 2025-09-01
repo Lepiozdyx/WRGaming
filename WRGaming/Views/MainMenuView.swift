@@ -17,7 +17,7 @@ struct MainMenuView: View {
                         
                         Spacer()
                         
-                        VStack(spacing: 15) {
+                        VStack(spacing: 20) {
                             // SettingsView
                             NavigationLink(destination: SettingsView()) {
                                 CircleButtonView(name: .gear)
@@ -58,11 +58,13 @@ struct MainMenuView: View {
             }
         }
         .onAppear {
+            OrientationManager.shared.lockLandscape()
             settings.playBackgroundMusic()
         }
         .onChange(of: scenePhase) { newPhase in
             switch newPhase {
             case .active:
+                OrientationManager.shared.lockLandscape()
                 settings.playBackgroundMusic()
             case .background, .inactive:
                 settings.stopBackgroundMusic()
