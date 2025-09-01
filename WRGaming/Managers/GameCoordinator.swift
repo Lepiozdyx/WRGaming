@@ -203,6 +203,11 @@ final class GameCoordinator: ObservableObject {
             GemManager.shared.addGems(gemsCollected)
         }
         
+        // Update achievements with coins collected this run
+        if currentRunCoins > 0 {
+            AchievementsManager.shared.addCoinsFromRun(currentRunCoins)
+        }
+        
         showEndGame = true
     }
     

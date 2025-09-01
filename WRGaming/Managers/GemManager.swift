@@ -8,6 +8,7 @@ final class GemManager: ObservableObject {
     @Published private(set) var totalGems: Int {
         didSet {
             UserDefaults.standard.set(totalGems, forKey: "playerGems")
+            notifyGemsUpdate()
         }
     }
     
@@ -30,6 +31,15 @@ final class GemManager: ObservableObject {
     
     func canAfford(_ amount: Int) -> Bool {
         return totalGems >= amount
+    }
+    
+    // MARK: - Notification System
+    
+    private func notifyGemsUpdate() {
+        NotificationCenter.default.post(
+            name: Notification.Name("GemsDidUpdate"),
+            object: self
+        )
     }
     
     // MARK: - Testing/Debug Methods

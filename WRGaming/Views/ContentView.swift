@@ -48,7 +48,7 @@ struct ContentView: View {
                         }
                         
                         // AchievementsView
-                        NavigationLink(destination: EmptyView()) {
+                        NavigationLink(destination: AchievementsView()) {
                             MenuButtonView(name: "Awards")
                         }
                     }
