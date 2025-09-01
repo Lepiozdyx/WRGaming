@@ -4,7 +4,7 @@ import SwiftUI
 struct WRGamingApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainMenuView()
                 .preferredColorScheme(.light)
         }
     }

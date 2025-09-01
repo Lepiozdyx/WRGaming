@@ -1,27 +1,22 @@
 import SwiftUI
 
 struct LoadingView: View {
-    
-    @State private var progressBar: CGFloat = 0
+    @State private var animateLogo = false
     
     var body: some View {
         ZStack {
-            
-            
-            Image(.hpFrame)
+            Image(.logo)
                 .resizable()
-                .frame(width: 250, height: 30)
-                .background(alignment: .leading) {
-                    Rectangle()
-                        .fill(.yellow)
-                        .frame(width: progressBar * 240, height: 20)
-                        .padding(.horizontal, 5)
-                }
+                .scaledToFit()
+                .frame(height: 300)
+                .scaleEffect(animateLogo ? 1.04 : 0.96)
+                .animation(
+                    .easeInOut(duration: 0.7).repeatForever(autoreverses: true),
+                    value: animateLogo
+                )
         }
         .onAppear {
-            withAnimation(.linear(duration: 1)) {
-                progressBar = 1
-            }
+            animateLogo.toggle()
         }
     }
 }

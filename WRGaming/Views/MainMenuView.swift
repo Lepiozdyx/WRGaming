@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct ContentView: View {
+struct MainMenuView: View {
     
     @StateObject private var gemManager = GemManager.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -74,5 +74,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    MainMenuView()
 }
