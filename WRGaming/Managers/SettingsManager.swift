@@ -94,7 +94,7 @@ final class SettingsManager: ObservableObject {
     }
     
     private func prepareBackgroundMusic() {
-        guard let url = Bundle.main.url(forResource: "music", withExtension: "mp3") else {
+        guard let url = Bundle.main.url(forResource: "music", withExtension: "wav") else {
             return
         }
         

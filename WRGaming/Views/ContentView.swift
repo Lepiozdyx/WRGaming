@@ -13,7 +13,7 @@ struct ContentView: View {
                 
                 VStack {
                     HStack(alignment: .top) {
-                        ScoreboardView(value: gemManager.totalGems, icon: .gem3)
+                        ScoreboardView(value: gemManager.totalGems, icon: .gems)
                         
                         Spacer()
                         

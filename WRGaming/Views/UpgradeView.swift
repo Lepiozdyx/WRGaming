@@ -16,7 +16,7 @@ struct UpgradeView: View {
             // Header with gems and close button
             VStack {
                 HStack {
-                    ScoreboardView(value: gemManager.totalGems, icon: .gem3)
+                    ScoreboardView(value: gemManager.totalGems, icon: .gems)
                     
                     Spacer()
                     

@@ -64,7 +64,7 @@ struct UpgradeCardView: View {
             // Purchase button
             Button(action: onPurchase) {
                 HStack(spacing: 6) {
-                    Image(.gem3)
+                    Image(.gems)
                         .resizable()
                         .scaledToFit()
                         .frame(height: 20)

@@ -37,21 +37,21 @@ struct LadderView: View {
                         StatisticRowView(
                             title: "Total Gems",
                             value: gemManager.totalGems,
-                            icon: .gem3
+                            icon: .gems
                         )
                         
                         // Enemies killed
                         StatisticRowView(
                             title: "Enemies Killed",
                             value: statisticsManager.totalEnemiesKilled,
-                            icon: .berserker1
+                            icon: .spitter1
                         )
                         
                         // Max wave reached
                         StatisticRowView(
                             title: "Max Wave",
                             value: statisticsManager.maxWaveReached,
-                            icon: .spitter1
+                            icon: .berserker2
                         )
                     }
                 }
