@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor
 final class AppStateManager: ObservableObject {
+    
     enum States {
         case request
         case support
