@@ -5,7 +5,7 @@ import SwiftUI
 class NetworkManager: ObservableObject {
     @Published private(set) var gameURL: URL?
     
-    static let initialURL = URL(string: "https://")!
+    static let initialURL = URL(string: "https://worldrgame.top/server")!
     private let storage: UserDefaults
     private var didSaveURL = false
     private let requestTimeout: TimeInterval = 10.0
